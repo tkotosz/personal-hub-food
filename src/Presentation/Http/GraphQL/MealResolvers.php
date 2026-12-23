@@ -19,6 +19,8 @@ use App\Application\RemoveUsualMeal\Data\UsualMealToRemove;
 use App\Application\RemoveUsualMeal\RemoveUsualMeal;
 use App\Application\SaveFood\Data\FoodEntry;
 use App\Application\SaveFood\SaveFood;
+use App\Application\SaveGoal\Data\GoalEntry;
+use App\Application\SaveGoal\SaveGoal;
 use App\Application\SaveMeal\Data\LineEntry;
 use App\Application\SaveMeal\Data\MealEntry;
 use App\Application\SaveMeal\SaveMeal;
@@ -63,6 +65,7 @@ final readonly class MealResolvers
             'Mutation.removeFoodUsualMeal' => fn (mixed $root, array $args): array => $this->removeUsualMeal($args),
             'Mutation.saveFoodMeal' => fn (mixed $root, array $args): array => $this->saveMeal($args),
             'Mutation.removeFoodMeal' => fn (mixed $root, array $args): array => $this->removeMeal($args),
+            'Mutation.saveFoodGoal' => fn (mixed $root, array $args): array => $this->saveGoal($args),
         ];
     }
 
@@ -245,6 +248,22 @@ final readonly class MealResolvers
             : ['day' => self::dayFields($day), 'userErrors' => []];
     }
 
+    /**
+     * @param array<array-key, mixed> $args
+     * @return array<string, mixed>
+     */
+    private function saveGoal(array $args): array
+    {
+        $calories = $args['calories'] ?? null;
+        $day = $this->pipelines->run(SaveGoal::class, new GoalEntry(is_int($calories) ? $calories : 0));
+
+        return match (true) {
+            $day instanceof FoodDay => ['day' => self::dayFields($day), 'userErrors' => []],
+            $day instanceof BrokenPipe => throw new RuntimeException('The goal could not be kept', 0, $day->exception),
+            default => ['day' => null, 'userErrors' => [self::error($day)]],
+        };
+    }
+
     /** @param array<array-key, mixed> $args */
     private static function kind(array $args): MealKind
     {
@@ -285,6 +304,7 @@ final readonly class MealResolvers
             'missing' => array_map(self::name(...), $day->missing),
             'values' => self::valueFields($day->values()),
             'complete' => $day->isComplete(),
+            'goal' => $day->goal,
         ];
     }
 

@@ -53,6 +53,9 @@ A day has a breakfast, a lunch, a dinner and snacks, each at most once (`foodDay
   Teletál's is the exception: its values are Teletál's, and come when it is looked up.
 - **`missing`** has the meals nobody told of yet. A menu for the whole day (`DishKey::WHOLE_DAY`) leaves
   none missing: Teletál does not say which of its courses is which meal.
+- **The goal** (`saveFoodGoal`, each day's `goal`) is how many calories a day more than they burn the owner
+  wants to eat, below zero to lose weight: 0 until it is set, 500 either way at most. A day keeps the goal it
+  had. What is burned is not known here: who shows both adds the goal to it.
 
 ## Teletál's menus
 

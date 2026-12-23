@@ -262,6 +262,8 @@ type FoodDay {
   values: FoodValues!
   "Whether the calories of every line are known."
   complete: Boolean!
+  "How many calories more (below zero: fewer) than they burn the owner wanted to eat; 0 until a goal is set."
+  goal: Int!
 }
 
 type Query {
@@ -354,6 +356,13 @@ input SaveFoodMealInput {
   add: Boolean = false
 }
 
+type SaveFoodGoalPayload {
+  "Today."
+  day: FoodDay
+  "INVALID"
+  userErrors: [UserError!]!
+}
+
 type FoodMealPayload {
   "The day as it is now."
   day: FoodDay
@@ -398,4 +407,6 @@ type Mutation {
   saveFoodMeal(input: SaveFoodMealInput!): FoodMealPayload!
   "Forgets what was told of a meal: nobody told of it yet, and a lunch is what was ordered again."
   removeFoodMeal(day: String!, kind: FoodMealKind!): FoodMealPayload!
+  "The owner's goal from today on, in calories a day more than they burn: below zero to lose weight, -500 to 500. The days before keep theirs."
+  saveFoodGoal(calories: Int!): SaveFoodGoalPayload!
 }

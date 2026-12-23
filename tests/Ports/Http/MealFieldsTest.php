@@ -19,6 +19,8 @@ use App\Application\RemoveUsualMeal\Data\RemovedUsualMeal;
 use App\Application\RemoveUsualMeal\RemoveUsualMeal;
 use App\Application\SaveFood\Data\FoodEntry;
 use App\Application\SaveFood\SaveFood;
+use App\Application\SaveGoal\Data\GoalEntry;
+use App\Application\SaveGoal\SaveGoal;
 use App\Application\SaveMeal\Data\LineEntry;
 use App\Application\SaveMeal\Data\MealEntry;
 use App\Application\SaveMeal\SaveMeal;
@@ -59,7 +61,7 @@ final class MealFieldsTest extends TestCase
     {
         $list = StandIn::giving(new FoodDayList([self::day()]));
 
-        $answer = self::send('{ foodDays(from: "2027-01-04", through: "2027-01-05") { day missing complete'
+        $answer = self::send('{ foodDays(from: "2027-01-04", through: "2027-01-05") { day missing complete goal'
             . ' values { kcal protein carbohydrate fat } meals { kind ordered kcal lines { name amount unit foodId'
             . ' dishCode dishDay values { kcal protein } } } } }', [ListFoodDays::class => $list]);
 
@@ -68,6 +70,7 @@ final class MealFieldsTest extends TestCase
             'day' => '2027-01-04',
             'missing' => ['DINNER'],
             'complete' => false,
+            'goal' => -200,
             'values' => ['kcal' => 222, 'protein' => null, 'carbohydrate' => null, 'fat' => null],
             'meals' => [
                 ['kind' => 'BREAKFAST', 'ordered' => false, 'kcal' => 222, 'lines' => [[
@@ -180,6 +183,21 @@ final class MealFieldsTest extends TestCase
         ]], $answer);
     }
 
+    public function testAGoalIsSet(): void
+    {
+        $save = StandIn::giving(self::day());
+
+        $answer = self::send('mutation { saveFoodGoal(calories: -200) { day { day goal } userErrors { code } } }', [
+            SaveGoal::class => $save,
+        ]);
+
+        self::assertEquals(new GoalEntry(-200), $save->received());
+        self::assertSame(['data' => ['saveFoodGoal' => [
+            'day' => ['day' => '2027-01-04', 'goal' => -200],
+            'userErrors' => [],
+        ]]], $answer);
+    }
+
     private const array OPERATIONS = [
         SaveFood::class => 'saveFood(input: { name: "a", unit: PIECE, values: { kcal: 1 }, source: "" })',
         RemoveFood::class => 'removeFood(id: "f1")',
@@ -187,6 +205,7 @@ final class MealFieldsTest extends TestCase
         RemoveUsualMeal::class => 'removeFoodUsualMeal(id: "u1")',
         SaveMeal::class => 'saveFoodMeal(input: { day: "2027-01-04", kind: LUNCH, lines: [] })',
         RemoveMeal::class => 'removeFoodMeal(day: "2027-01-04", kind: LUNCH)',
+        SaveGoal::class => 'saveFoodGoal(calories: 600)',
     ];
 
     /** @return iterable<string, array{class-string, object, string, string}> */
@@ -204,6 +223,7 @@ final class MealFieldsTest extends TestCase
             'NOT_FOUND',
         ];
         yield 'a dish not ordered' => [SaveMeal::class, new DishNotOrdered(), 'dishCode', 'NOT_ORDERED'];
+        yield 'too much of a goal' => [SaveGoal::class, new InvalidValue('calories'), 'calories', 'INVALID'];
     }
 
     /** @param class-string $useCase */
@@ -267,7 +287,7 @@ final class MealFieldsTest extends TestCase
             new DayMeal(new Meal($day, MealKind::Lunch, [
                 MealLine::ofDish($day, 'A1', 'Pea soup', 1, null),
             ]), true),
-        ], [MealKind::Dinner]);
+        ], [MealKind::Dinner], -200);
     }
 
     /** @param array<class-string, StandIn> $standIns */
