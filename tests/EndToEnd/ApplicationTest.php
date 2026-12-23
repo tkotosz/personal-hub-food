@@ -11,6 +11,9 @@ use PHPUnit\Framework\TestCase;
 use Turnout\Testing\Requests;
 use Turnout\Testing\Responses;
 
+use function Safe\json_encode;
+use function Safe\preg_match;
+
 /**
  * End to end, a few on purpose: the service booted as `public/index.php` boots it, its middleware
  * included, on the test container's stores.
@@ -55,5 +58,26 @@ final class ApplicationTest extends TestCase
         self::assertSame(['data' => ['foodOrderedDays' => [
             ['day' => '2026-12-21', 'dishes' => [['name' => 'Bean soup', 'details' => 'PENDING']]],
         ]]], Responses::json($days));
+    }
+
+    public function testAFoodIsKeptAndEaten(): void
+    {
+        $kernel = TestContainer::kernel();
+        $ask = static fn (string $query): mixed => Responses::json(
+            $kernel->handle(Requests::json('/graphql/admin', ['query' => $query])),
+        );
+
+        $ask('mutation { saveFood(input: { name: "Egg", unit: PIECE, values: { kcal: 80 }, source: "label" })'
+            . ' { userErrors { code } } }');
+        $table = json_encode($ask('{ foodTable { foods { id } } }'), JSON_THROW_ON_ERROR);
+        self::assertSame(1, preg_match('/"id":"([^"]+)"/', $table, $id));
+        $food = $id[1] ?? '';
+        $day = $ask('mutation { saveFoodMeal(input: { day: "2026-12-16", kind: BREAKFAST, lines: ['
+            . "{ foodId: \"$food\", amount: 2 }] }) { day { values { kcal } missing } userErrors { code } } }");
+
+        self::assertSame(['data' => ['saveFoodMeal' => [
+            'day' => ['values' => ['kcal' => 160], 'missing' => ['LUNCH', 'DINNER']],
+            'userErrors' => [],
+        ]]], $day);
     }
 }

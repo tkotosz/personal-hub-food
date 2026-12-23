@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+use App\Tests\Application\FoodsContext;
+use App\Tests\Application\MealsContext;
 use App\Tests\Application\MenusContext;
 use App\Tests\Application\OrdersContext;
 use App\Tests\Application\ShowTeletalDishContext;
@@ -23,6 +25,8 @@ return new Config()->withProfile(
         ])->withContexts(
             MenusContext::class,
             OrdersContext::class,
+            FoodsContext::class,
+            MealsContext::class,
             ShowTeletalDishContext::class,
         ),
     ),

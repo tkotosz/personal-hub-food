@@ -3,12 +3,16 @@
 declare(strict_types=1);
 
 use App\Domain\Confirmations;
+use App\Domain\Foods;
+use App\Domain\Meals;
 use App\Domain\Notices;
 use App\Domain\Orders;
 use App\Domain\Teletal;
 use App\Domain\TeletalStore;
 use App\Infrastructure\Events\CorrelationIdExtension;
 use App\Infrastructure\Postgres\Connection;
+use App\Infrastructure\Postgres\PostgresFoods;
+use App\Infrastructure\Postgres\PostgresMeals;
 use App\Infrastructure\Postgres\PostgresNotices;
 use App\Infrastructure\Postgres\PostgresOrders;
 use App\Infrastructure\Postgres\PostgresTeletalStore;
@@ -67,10 +71,12 @@ return [
         $required($c, 'MESSAGE_BROKER_URL'),
     ),
 
-    // Teletál's menus, the orders and the dishes ordered, kept in PostgreSQL; the owner told of a
-    // problem through the notifier (an event in the outbox)
+    // Teletál's menus, the orders and the dishes ordered, the foods and the meals, kept in PostgreSQL; the
+    // owner told of a problem through the notifier (an event in the outbox)
     TeletalStore::class => PostgresTeletalStore::class,
     Orders::class => PostgresOrders::class,
+    Foods::class => PostgresFoods::class,
+    Meals::class => PostgresMeals::class,
     Notices::class => PostgresNotices::class,
 
     // Teletál's website (public, no connection), and the mail in which it confirms an order

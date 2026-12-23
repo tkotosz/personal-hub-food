@@ -28,3 +28,28 @@ mutation FoodFetchMenus
     userErrors { path code message }
   }
 }
+
+query FoodDays($from: String!, $through: String!)
+@mcpTool(name: "food_days", description: "What the owner ate on each day, from one day to another (inclusive, such as 2027-01-04): the meals with their calories. `missing` are the meals nobody told of yet: such a day had more than its sum says.") {
+  foodDays(from: $from, through: $through) {
+    day missing complete
+    values { kcal protein carbohydrate fat }
+    meals { kind ordered kcal lines { name amount unit foodId dishCode dishDay values { kcal protein carbohydrate fat } } }
+  }
+}
+
+query FoodTable($words: String = "")
+@mcpTool(name: "food_table", description: "The owner's table of foods (those whose names have all of these words, or all of them) with their calories, and the usual meals.") {
+  foodTable(words: $words) {
+    foods { id name otherNames unit source values { kcal protein carbohydrate fat } }
+    usualMeals { id name kcal foods { amount food { id name unit } } }
+  }
+}
+
+mutation FoodSaveMeal($input: SaveFoodMealInput!)
+@mcpTool(name: "food_save_meal", description: "Tells what the owner ate at a meal of a day, in place of what was known of it, or added to it (`add`).") {
+  saveFoodMeal(input: $input) {
+    day { day missing values { kcal } }
+    userErrors { path code message }
+  }
+}

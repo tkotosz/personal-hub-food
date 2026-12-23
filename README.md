@@ -2,15 +2,16 @@
 
 A [personal-hub](https://github.com/tkotosz/personal-hub) service: what the owner eats. It keeps the
 lunches ordered from Teletál (teletal.hu), a Hungarian meal delivery, with everything known of them:
-courses, calories, nutrition, ingredients, allergens. It also keeps Teletál's weekly menus, for
-the lunch planner in the admin app.
+courses, calories, nutrition, ingredients, allergens. It keeps the other meals the owner tells, with a
+table of the owner's own foods. It also keeps Teletál's weekly menus, for the lunch planner in the admin app.
 
 It is built with the [Turnout](https://turnout.readthedocs.io/) framework and meets the platform's
 service contract (personal-hub `docs/architecture.md`, section 7).
 
 - **Admin GraphQL** at `/graphql/admin`: a Federation v2 subgraph (`schema/admin.graphql`): Teletál's
-  menus and dishes, the ordered days, and recording an order.
-- **Tools** at `/mcp-tools/admin.graphql`: `food_ordered_days`, `food_record_order`, `food_fetch_menus`.
+  menus and dishes, the ordered days and recording an order, the meals of each day, the table of foods.
+- **Tools** at `/mcp-tools/admin.graphql`: `food_ordered_days`, `food_record_order`, `food_fetch_menus`,
+  `food_days`, `food_table`, `food_save_meal`.
 - **Events** as CloudEvents: `food.menu.published` when a week's menu is out (`week`, `dishes`, `url`),
   `food.order.recorded` for a new order (`orderId`, `weeks`, `price`), and `food.notification.requested`
   when the owner has to look at something. The service consumes none.
@@ -36,6 +37,22 @@ first, and keeps what it finds for good. When a week's menu changes, its ordered
 again. Until a week is over, a dish Teletál has no page for is asked for once a day.
 
 What is not known is null, never zero or none.
+
+## Meals and foods
+
+A day has a breakfast, a lunch, a dinner and snacks, each at most once (`foodDays`, `saveFoodMeal`).
+
+- **The ordered lunch counts by itself**, from the morning of its day, one portion of each dish: more portions
+  are for other days or people. Telling something else about the lunch replaces it (no lines: nothing was
+  eaten), `add: true` adds to it, and `removeFoodMeal` brings the ordered one back. A dish can be eaten on
+  another day than it came (`dishDay`).
+- **The table of foods** is the owner's own and starts empty. A food's values are for 100 grams, a piece or a
+  portion; `source` says where they come from. The service looks nothing up. A name belongs to one food.
+- **A usual meal** is a name for foods often eaten together. Telling it puts its foods on the meal.
+- **A meal keeps the values it was told with.** Correcting a food changes later meals only. A dish of
+  Teletál's is the exception: its values are Teletál's, and come when it is looked up.
+- **`missing`** has the meals nobody told of yet. A menu for the whole day (`DishKey::WHOLE_DAY`) leaves
+  none missing: Teletál does not say which of its courses is which meal.
 
 ## Teletál's menus
 
