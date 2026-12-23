@@ -20,7 +20,6 @@ use App\Application\ShowMenuStatus\ShowMenuStatus;
 use App\Application\ShowTeletalDish\Data\DishQuery;
 use App\Application\ShowTeletalDish\ShowTeletalDish;
 use App\Domain\Allergen;
-use App\Domain\Day;
 use App\Domain\MenuStatus;
 use App\Domain\Nutrition;
 use App\Domain\TeletalCourse;
@@ -33,10 +32,7 @@ use App\Domain\UnreadableConfirmation;
 use App\Domain\Week;
 use DateTimeImmutable;
 use DateTimeZone;
-use Exception;
-use GraphQL\Error\UserError;
 use RuntimeException;
-use Safe\DateTimeImmutable as SafeDateTimeImmutable;
 use Tkotosz\GraphQLFederation\Subgraph;
 use Turnout\Pipeline\BrokenPipe;
 use Turnout\Pipelines;
@@ -50,11 +46,9 @@ use function Safe\file_get_contents;
  */
 final class AdminSubgraph
 {
-    private const int MOST_DAYS = 400;
-
     private ?Subgraph $subgraph = null;
 
-    public function __construct(private readonly Pipelines $pipelines)
+    public function __construct(private readonly Pipelines $pipelines, private readonly MealResolvers $meals)
     {
     }
 
@@ -69,6 +63,7 @@ final class AdminSubgraph
                 'Query.foodOrderedDays' => fn (mixed $root, array $args): array => $this->orderedDays($args),
                 'Mutation.recordFoodOrder' => fn (mixed $root, array $args): array => $this->recordOrder($args),
                 'Mutation.fetchFoodMenus' => fn (): array => $this->fetchMenus(),
+                ...$this->meals->all(),
             ],
         );
     }
@@ -96,7 +91,7 @@ final class AdminSubgraph
      */
     private function menu(array $args): ?array
     {
-        $menu = $this->menus(new TeletalMenusQuery(self::string($args, 'week')))[0] ?? null;
+        $menu = $this->menus(new TeletalMenusQuery(Arguments::string($args, 'week')))[0] ?? null;
 
         return $menu === null ? null : array_map(static fn (TeletalDish $dish): array => [
             'day' => $dish->day,
@@ -127,9 +122,9 @@ final class AdminSubgraph
     private function details(array $args): ?array
     {
         $details = $this->pipelines->run(ShowTeletalDish::class, new DishQuery(
-            self::string($args, 'week'),
+            Arguments::string($args, 'week'),
             is_int($args['day'] ?? null) ? $args['day'] : 0,
-            self::string($args, 'code'),
+            Arguments::string($args, 'code'),
         ));
 
         return match (true) {
@@ -154,12 +149,7 @@ final class AdminSubgraph
      */
     private function orderedDays(array $args): array
     {
-        $from = self::day($args, 'from');
-        $through = self::day($args, 'through');
-        if ($from->plus(self::MOST_DAYS)->isBefore($through)) {
-            throw new UserError('At most ' . self::MOST_DAYS . ' days can be asked for');
-        }
-        $days = $this->pipelines->run(ListOrderedDays::class, new OrderedDaysQuery($from, $through));
+        $days = $this->pipelines->run(ListOrderedDays::class, new OrderedDaysQuery(...Arguments::days($args)));
         if ($days instanceof BrokenPipe) {
             throw new RuntimeException('The orders could not be read', 0, $days->exception);
         }
@@ -178,10 +168,10 @@ final class AdminSubgraph
      */
     private function recordOrder(array $args): array
     {
-        $input = is_array($args['input'] ?? null) ? $args['input'] : [];
+        $input = Arguments::input($args);
         $order = $this->pipelines->run(RecordOrder::class, new ConfirmedOrder(
-            self::string($input, 'text'),
-            self::time(self::string($input, 'confirmedAt')),
+            Arguments::string($input, 'text'),
+            Arguments::time($input, 'confirmedAt'),
         ));
 
         return match (true) {
@@ -292,31 +282,5 @@ final class AdminSubgraph
     private static function timeField(?DateTimeImmutable $time): ?string
     {
         return $time?->setTimezone(new DateTimeZone('UTC'))->format('Y-m-d\TH:i:s.v\Z');
-    }
-
-    /** @param array<array-key, mixed> $args */
-    private static function string(array $args, string $name): string
-    {
-        return is_string($args[$name] ?? null) ? $args[$name] : '';
-    }
-
-    /** @param array<string, mixed> $args */
-    private static function day(array $args, string $name): Day
-    {
-        $day = Day::from(self::string($args, $name));
-
-        return $day instanceof Day ? $day : throw new UserError("`$name` is not a day (2027-01-04)");
-    }
-
-    private static function time(string $value): DateTimeImmutable
-    {
-        try {
-            return $value === '' ? throw new Exception('empty') : new SafeDateTimeImmutable(
-                $value,
-                new DateTimeZone('UTC'),
-            );
-        } catch (Exception) {
-            throw new UserError("`confirmedAt` is not a time (2027-01-04T06:30:00.000Z)");
-        }
     }
 }

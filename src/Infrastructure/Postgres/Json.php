@@ -17,13 +17,13 @@ use function Safe\json_encode;
 /** What goes into the database as JSON: lists of values with public properties, such as the courses of a dish. */
 final readonly class Json
 {
-    /** @param list<object> $values their public properties, an enum as its value */
+    /** @param list<object|array<string, mixed>|string> $values of an object its public properties, an enum as its value */
     public static function write(array $values): string
     {
         try {
             return json_encode($values, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
         } catch (JsonException $exception) {
-            throw new RuntimeException('What Teletál gave is no JSON: ' . $exception->getMessage(), 0, $exception);
+            throw new RuntimeException('It is no JSON: ' . $exception->getMessage(), 0, $exception);
         }
     }
 

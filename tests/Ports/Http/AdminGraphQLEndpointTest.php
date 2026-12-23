@@ -250,6 +250,7 @@ final class AdminGraphQLEndpointTest extends TestCase
     public static function wrongArguments(): iterable
     {
         yield 'a day that is none' => ['{ foodOrderedDays(from: "2027-02-30", through: "2027-03-01") { day } }'];
+        yield 'days the wrong way round' => ['{ foodDays(from: "2027-01-02", through: "2027-01-01") { day } }'];
         yield 'too many days' => ['{ foodOrderedDays(from: "2020-01-01", through: "2027-01-01") { day } }'];
         yield 'a time that is none' => [
             'mutation { recordFoodOrder(input: { text: "a", confirmedAt: "soon-ish" }) { new } }',

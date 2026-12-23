@@ -4,10 +4,14 @@ declare(strict_types=1);
 
 namespace App\Tests;
 
+use App\Domain\Foods;
+use App\Domain\Meals;
 use App\Domain\Notices;
 use App\Domain\Orders;
 use App\Domain\Teletal;
 use App\Domain\TeletalStore;
+use App\Infrastructure\InMemory\InMemoryFoods;
+use App\Infrastructure\InMemory\InMemoryMeals;
 use App\Infrastructure\InMemory\InMemoryNotices;
 use App\Infrastructure\InMemory\InMemoryOrders;
 use App\Infrastructure\InMemory\InMemoryTeletal;
@@ -56,6 +60,8 @@ final class TestContainer
             TeletalStore::class => $store,
             InMemoryOrders::class => $orders,
             Orders::class => $orders,
+            Foods::class => new InMemoryFoods(),
+            Meals::class => new InMemoryMeals(),
             InMemoryNotices::class => $notices,
             Notices::class => $notices,
             TestClock::class => $clock,

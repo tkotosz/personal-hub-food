@@ -23,6 +23,17 @@ final readonly class TeletalDetails
         return $sum ?? new Nutrition();
     }
 
+    /** What a portion holds, as the meals count it; null when the calories are not known. */
+    public function values(): ?FoodValues
+    {
+        $kcal = $this->kcal();
+        $nutrition = $this->nutrition();
+
+        return $kcal === null
+            ? null
+            : new FoodValues($kcal, $nutrition->protein, $nutrition->carbohydrate, $nutrition->fat);
+    }
+
     /** The calories of the whole dish, or null when they are not known. */
     public function kcal(): ?float
     {

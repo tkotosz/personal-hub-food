@@ -45,6 +45,8 @@ final class Layers
                 Selector::classname(DateTimeImmutable::class),
                 Selector::classname(SafeDateTimeImmutable::class),
                 Selector::classname(DateTimeZone::class),
+                // names are compared without accents
+                Selector::classname(Normalizer::class),
                 Selector::classname(UnitEnum::class),
                 Selector::classname(BackedEnum::class),
                 // a value that can't be made (InvalidValue) is a domain error, as the pipeline knows them

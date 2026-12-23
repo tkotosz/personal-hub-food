@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Domain;
 
 use DateTimeImmutable;
+use DateTimeZone;
 use Safe\DateTimeImmutable as SafeDateTimeImmutable;
 
 use function Safe\preg_match;
@@ -36,6 +37,18 @@ final readonly class Day
     public function plus(int $days): self
     {
         return self::of(new SafeDateTimeImmutable($this->day)->modify(sprintf('%+d days', $days)));
+    }
+
+    /** 1: Monday, 7: Sunday. */
+    public function weekday(): int
+    {
+        return (int) new SafeDateTimeImmutable($this->day)->format('N');
+    }
+
+    /** The day it is in Budapest at a moment. */
+    public static function inBudapest(DateTimeImmutable $moment): self
+    {
+        return self::of($moment->setTimezone(new DateTimeZone('Europe/Budapest')));
     }
 
     public function asString(): string
