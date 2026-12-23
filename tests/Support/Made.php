@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Support;
 
+use App\Domain\CalorieGoal;
 use App\Domain\Day;
 use App\Domain\DishKey;
 use App\Domain\OrderLine;
@@ -18,6 +19,13 @@ final readonly class Made
         $made = Day::from($day);
 
         return $made instanceof Day ? $made : throw new LogicException("$day is no day");
+    }
+
+    public static function goal(string $from, int $calories): CalorieGoal
+    {
+        $made = CalorieGoal::from(self::day($from), $calories);
+
+        return $made instanceof CalorieGoal ? $made : throw new LogicException("$calories is no goal");
     }
 
     public static function week(string $week): Week

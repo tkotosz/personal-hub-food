@@ -15,9 +15,14 @@ final readonly class FoodDay
     /**
      * @param list<DayMeal> $meals in a day's order
      * @param list<MealKind> $missing
+     * @param int $goal the calories the owner wanted to eat more (below zero: fewer) than they burn
      */
-    public function __construct(public Day $day, public array $meals, public array $missing)
-    {
+    public function __construct(
+        public Day $day,
+        public array $meals,
+        public array $missing,
+        public int $goal,
+    ) {
     }
 
     /** The meal of this kind, if there is one. */

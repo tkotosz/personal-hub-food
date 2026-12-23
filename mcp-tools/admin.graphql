@@ -30,9 +30,9 @@ mutation FoodFetchMenus
 }
 
 query FoodDays($from: String!, $through: String!)
-@mcpTool(name: "food_days", description: "What the owner ate on each day, from one day to another (inclusive, such as 2027-01-04): the meals with their calories. `missing` are the meals nobody told of yet: such a day had more than its sum says.") {
+@mcpTool(name: "food_days", description: "What the owner ate on each day, from one day to another (inclusive, such as 2027-01-04): the meals with their calories. `missing` are the meals nobody told of yet: such a day had more than its sum says. `goal` is how many calories more (below zero: fewer) than they burn they wanted to eat.") {
   foodDays(from: $from, through: $through) {
-    day missing complete
+    day missing complete goal
     values { kcal protein carbohydrate fat }
     meals { kind ordered kcal lines { name amount unit foodId dishCode dishDay values { kcal protein carbohydrate fat } } }
   }

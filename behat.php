@@ -6,6 +6,7 @@ use App\Tests\Application\FoodsContext;
 use App\Tests\Application\MealsContext;
 use App\Tests\Application\MenusContext;
 use App\Tests\Application\OrdersContext;
+use App\Tests\Application\SaveGoalContext;
 use App\Tests\Application\ShowTeletalDishContext;
 use App\Tests\TestContainer;
 use Behat\Config\Config;
@@ -27,6 +28,7 @@ return new Config()->withProfile(
             OrdersContext::class,
             FoodsContext::class,
             MealsContext::class,
+            SaveGoalContext::class,
             ShowTeletalDishContext::class,
         ),
     ),

@@ -9,6 +9,8 @@ use App\Application\ListOrderedDays\Data\DayDish;
 use App\Application\ListOrderedDays\Data\OrderedDaysQuery;
 use App\Application\Shared\Data\DayMeal;
 use App\Application\Shared\Data\FoodDay;
+use App\Domain\CalorieGoal;
+use App\Domain\CalorieGoals;
 use App\Domain\Day;
 use App\Domain\DishKey;
 use App\Domain\Meal;
@@ -30,6 +32,7 @@ final readonly class FoodDays
         private Meals $meals,
         private Orders $orders,
         private PutOnDays $ordered,
+        private CalorieGoals $goals,
         private ClockInterface $clock,
     ) {
     }
@@ -56,6 +59,7 @@ final readonly class FoodDays
         foreach (($this->ordered)(new OrderedDaysQuery($from, $through))->days as $day) {
             $ordered[$day->day->asString()] = $day->dishes;
         }
+        $goals = $this->goals->all();
         $today = $this->today();
         $days = [];
         $day = $from;
@@ -67,6 +71,7 @@ final readonly class FoodDays
                 $isToCome ? [] : $ordered[$day->asString()] ?? [],
                 $dishes,
                 $isToCome,
+                self::goal($goals, $day),
             );
             $day = $day->plus(1);
         } while (!$through->isBefore($day));
@@ -79,8 +84,14 @@ final readonly class FoodDays
      * @param list<DayDish> $ordered
      * @param array<string, OrderedDish> $dishes
      */
-    private static function day(Day $day, array $told, array $ordered, array $dishes, bool $isToCome): FoodDay
-    {
+    private static function day(
+        Day $day,
+        array $told,
+        array $ordered,
+        array $dishes,
+        bool $isToCome,
+        int $goal,
+    ): FoodDay {
         $meals = [];
         foreach (MealKind::cases() as $kind) {
             if (isset($told[$kind->value])) {
@@ -94,7 +105,16 @@ final readonly class FoodDays
         return new FoodDay($day, $meals, $isToCome || self::isWhole($meals) ? [] : array_values(array_filter(
             MealKind::USUAL,
             static fn (MealKind $kind): bool => !in_array($kind, $kinds, true),
-        )));
+        )), $goal);
+    }
+
+    /** @param list<CalorieGoal> $goals the first one first */
+    private static function goal(array $goals, Day $day): int
+    {
+        return array_find(
+            array_reverse($goals),
+            static fn (CalorieGoal $goal): bool => !$day->isBefore($goal->from),
+        )->calories ?? 0;
     }
 
     /** @param non-empty-list<DayDish> $dishes */
