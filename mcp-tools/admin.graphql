@@ -1,0 +1,30 @@
+# The service's tools (personal-hub contract/mcp-tools.md): one named operation per tool; inputs come
+# from the variables, descriptions from the directive and the schema.
+
+query FoodOrderedDays($from: String!, $through: String!)
+@mcpTool(name: "food_ordered_days", description: "The lunches the owner ordered from Teletál, from one day to another (inclusive, such as 2027-01-04): the dishes, calories, nutrition of a portion, ingredients and allergens. Null is unknown, never none.") {
+  foodOrderedDays(from: $from, through: $through) {
+    day kcal price
+    dishes {
+      code name menu quantity price kcal details
+      nutrition { fat saturates carbohydrate sugar fiber protein salt }
+      courses { name kcal kind allergens ingredients }
+    }
+  }
+}
+
+mutation FoodRecordOrder($text: String!, $confirmedAt: DateTime!)
+@mcpTool(name: "food_record_order", description: "Keeps an order from the text of Teletál's confirmation mail, once: the same order again changes nothing. `confirmedAt` is when the mail was sent. A text not understood in full gives the userError UNREADABLE, and the owner is notified.") {
+  recordFoodOrder(input: { text: $text, confirmedAt: $confirmedAt }) {
+    weeks new
+    userErrors { path code message }
+  }
+}
+
+mutation FoodFetchMenus
+@mcpTool(name: "food_fetch_menus", description: "Has Teletál's weekly menus read again within seconds.") {
+  fetchFoodMenus {
+    status { lastSuccessAt asked problem { message whatToDo } }
+    userErrors { path code message }
+  }
+}

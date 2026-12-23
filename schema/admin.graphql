@@ -1,0 +1,205 @@
+extend schema @link(url: "https://specs.apollo.dev/federation/v2.3", import: ["@shareable"])
+
+"Point in time, UTC, ISO 8601 with milliseconds."
+scalar DateTime
+
+type UserError @shareable {
+  path: [String!]
+  code: String!
+  message: String!
+}
+
+type FoodProblem {
+  message: String!
+  whatToDo: String!
+}
+
+"How reading Teletál's menus goes. They are looked at once a day."
+type FoodMenuStatus {
+  lastFetchAt: DateTime
+  lastSuccessAt: DateTime
+  failingSince: DateTime
+  problem: FoodProblem
+  "Whether a fetch was asked for and is about to happen."
+  asked: Boolean!
+}
+
+type FoodTeletalWeeks {
+  "The weeks with a menu, the first one first: this one and the later ones."
+  weeks: [FoodTeletalWeek!]!
+  status: FoodMenuStatus!
+}
+
+type FoodTeletalWeek {
+  "An ISO week: 2027-W01."
+  week: String!
+  "How many lines can be ordered in it, each day's counted."
+  dishCount: Int!
+  "The days its menu has something for, in order. 1: Monday, 7: Sunday."
+  days: [Int!]!
+}
+
+"What a line of the menu is; a set menu has none."
+enum FoodTeletalDishType {
+  SOUP
+  BREAKFAST
+  COLD
+  MAIN
+  PICKLE
+  BREAD
+  DESSERT
+  DRINK
+}
+
+"A line of Teletál's menu that can be ordered on a day."
+type FoodTeletalDish {
+  "1: Monday, 7: Sunday."
+  day: Int!
+  code: String!
+  "The dish; of a set menu its courses, joined with \" / \"."
+  name: String!
+  "False when the menu gives no name (weekends): then `name` is the menu's."
+  named: Boolean!
+  "Forints."
+  price: Int!
+  category: String!
+  menuName: String!
+  type: FoodTeletalDishType
+}
+
+enum FoodCourseKind {
+  SOUP
+  MAIN
+  SIDE
+  DESSERT
+}
+
+enum FoodAllergen {
+  GLUTEN
+  CRUSTACEANS
+  EGG
+  FISH
+  PEANUT
+  SOY
+  MILK
+  NUTS
+  CELERY
+  MUSTARD
+  SESAME
+  SULFITES
+  LUPIN
+  MOLLUSKS
+}
+
+"What a portion holds, in grams. Null is unknown, never none."
+type FoodNutrition {
+  fat: Float
+  "Saturated fat, part of `fat`."
+  saturates: Float
+  carbohydrate: Float
+  "Part of `carbohydrate`."
+  sugar: Float
+  fiber: Float
+  protein: Float
+  salt: Float
+}
+
+type FoodCourse {
+  name: String!
+  "Of a portion."
+  kcal: Float!
+  kind: FoodCourseKind
+  "Its photo at Teletál."
+  photo: String
+  "Null when they are not known for sure; empty only when it has none."
+  allergens: [FoodAllergen!]
+  ingredients: String
+  nutrition: FoodNutrition!
+}
+
+"What Teletál's page for a dish says."
+type FoodTeletalDetails {
+  "Of the whole dish; null when it is not known."
+  kcal: Float
+  courses: [FoodCourse!]!
+  "Why Teletál gave no details now; null when it did. Asking again may work."
+  problem: String
+}
+
+"A day with a lunch ordered: the sum of all the orders for it, changes and cancellations too."
+type FoodOrderedDay {
+  "Such as 2027-01-04."
+  day: String!
+  dishes: [FoodOrderedDish!]!
+  "Of all the portions; null when one dish's are not known."
+  kcal: Float
+  "Forints, of all the portions."
+  price: Int!
+}
+
+enum FoodDetailsState {
+  "Teletál's page for the dish was read, and is kept for good."
+  KNOWN
+  "Not looked up yet: within a minute or so for this week's, later for older ones."
+  PENDING
+  "Teletál has no page for the dish."
+  NONE
+}
+
+type FoodOrderedDish {
+  code: String!
+  "The dish; of a menu ordered for the whole week the day's courses, or the menu's name until they are known."
+  name: String!
+  "The menu ordered for the whole week that it comes with."
+  menu: String
+  "How many portions come."
+  quantity: Int!
+  "Forints, of all the portions. With `menu` it is the day's equal share of the week's price."
+  price: Int!
+  "Of one portion; null when it is not known."
+  kcal: Float
+  "Of one portion."
+  nutrition: FoodNutrition!
+  "Its first photo at Teletál."
+  photo: String
+  details: FoodDetailsState!
+  courses: [FoodCourse!]!
+}
+
+type Query {
+  "The weeks Teletál's menu is known for."
+  foodTeletalWeeks: FoodTeletalWeeks!
+  "What can be ordered in a week (2027-W01), by day; null when its menu is not known."
+  foodTeletalMenu(week: String!): [FoodTeletalDish!]
+  "The details of one dish on the menu (day 1: Monday); null when it is not on it. The first time Teletál is asked, one dish at a time: that takes 2 to 10 seconds."
+  foodTeletalDetails(week: String!, day: Int!, code: String!): FoodTeletalDetails
+  "The days with a lunch ordered from Teletál, from one day to another (inclusive, YYYY-MM-DD, at most 400 days)."
+  foodOrderedDays(from: String!, through: String!): [FoodOrderedDay!]!
+}
+
+input RecordFoodOrderInput {
+  "The whole text of the mail in which Teletál confirms the order."
+  text: String!
+  "When Teletál sent it."
+  confirmedAt: DateTime!
+}
+
+type RecordFoodOrderPayload {
+  "The weeks the order is for (2027-W01); null when it was not kept."
+  weeks: [String!]
+  "False when this order was kept before: then nothing changed."
+  new: Boolean!
+  userErrors: [UserError!]!
+}
+
+type FetchFoodMenusPayload {
+  status: FoodMenuStatus!
+  userErrors: [UserError!]!
+}
+
+type Mutation {
+  "Keeps an order that Teletál confirmed, once; a change or a cancellation is an order of its own. A text not understood in full is refused (UNREADABLE), and the owner is notified."
+  recordFoodOrder(input: RecordFoodOrderInput!): RecordFoodOrderPayload!
+  "Has Teletál's menus read within seconds."
+  fetchFoodMenus: FetchFoodMenusPayload!
+}
