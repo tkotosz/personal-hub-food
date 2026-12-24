@@ -18,6 +18,7 @@ use App\Domain\Foods;
 use App\Domain\FoodUnit;
 use App\Domain\InvalidValue;
 use App\Domain\Meal;
+use App\Domain\MealKind;
 use App\Domain\MealLine;
 use App\Domain\UsualMeal;
 use App\Domain\UsualMealNotFound;
@@ -41,7 +42,7 @@ final readonly class UnderstandLines
         if ($this->days->today()->isBefore($entry->day)) {
             return new InvalidValue('day');
         }
-        $lines = $entry->add ? $this->days->of($entry->day)->meal($entry->kind)->meal->lines ?? [] : [];
+        $lines = $entry->add ? $this->known($entry)->lines ?? [] : [];
         foreach ($entry->lines as $line) {
             $understood = $this->line($line, $entry->day);
             if (!is_array($understood)) {
@@ -53,6 +54,13 @@ final readonly class UnderstandLines
         return count($lines) > self::MOST_LINES
             ? new InvalidValue('lines')
             : new Meal($entry->day, $entry->kind, $lines);
+    }
+
+    /** What more can be told to: what was told already, or the lunch as it was ordered, today's too. */
+    private function known(MealEntry $entry): ?Meal
+    {
+        return $this->days->of($entry->day)->meal($entry->kind)->meal
+            ?? ($entry->kind === MealKind::Lunch ? $this->days->orderedLunch($entry->day) : null);
     }
 
     /** @return list<MealLine>|FoodNotFound|UsualMealNotFound|DishNotOrdered|InvalidValue */
