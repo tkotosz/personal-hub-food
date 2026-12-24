@@ -57,7 +57,10 @@ final readonly class MealResolvers
     public function all(): array
     {
         return [
-            'Query.foodDays' => fn (mixed $root, array $args): array => $this->days($args),
+            'Query.foodDays' => fn (mixed $root, array $args): array => $this->days(
+                new FoodDaysQuery(...Arguments::days($args)),
+            ),
+            'Query.foodToday' => fn (): array => $this->days(new FoodDaysQuery())[0],
             'Query.foodTable' => fn (mixed $root, array $args): array => $this->table($args),
             'Mutation.saveFood' => fn (mixed $root, array $args): array => $this->saveFood($args),
             'Mutation.removeFood' => fn (mixed $root, array $args): array => $this->removeFood($args),
@@ -69,13 +72,10 @@ final readonly class MealResolvers
         ];
     }
 
-    /**
-     * @param array<array-key, mixed> $args
-     * @return list<array<string, mixed>>
-     */
-    private function days(array $args): array
+    /** @return non-empty-list<array<string, mixed>> */
+    private function days(FoodDaysQuery $query): array
     {
-        $days = $this->pipelines->run(ListFoodDays::class, new FoodDaysQuery(...Arguments::days($args)));
+        $days = $this->pipelines->run(ListFoodDays::class, $query);
 
         return $days instanceof BrokenPipe
             ? throw new RuntimeException('The meals could not be read', 0, $days->exception)

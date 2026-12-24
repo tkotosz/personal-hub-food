@@ -128,6 +128,18 @@ final class MealsContext implements Context
         ], $days->days), $expected->getHash());
     }
 
+    #[Then('/^today "([^"]+)" (?:is|are) missing$/')]
+    public function isMissingToday(string $meals): void
+    {
+        $days = $this->pipelines->run(ListFoodDays::class, new FoodDaysQuery());
+        Assert::isInstanceOf($days, FoodDayList::class);
+        Assert::count($days->days, 1);
+        Assert::same(implode(', ', array_map(
+            static fn (MealKind $kind): string => $kind->value,
+            $days->days[0]->missing,
+        )), $meals);
+    }
+
     #[Then('the lunch to tell of is :dishes')]
     public function lunchToTellIs(string $dishes): void
     {

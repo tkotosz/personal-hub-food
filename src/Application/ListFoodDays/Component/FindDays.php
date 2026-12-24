@@ -17,6 +17,8 @@ final readonly class FindDays
 
     public function __invoke(FoodDaysQuery $query): FoodDayList
     {
-        return new FoodDayList($this->days->between($query->from, $query->through));
+        $today = $this->days->today();
+
+        return new FoodDayList($this->days->between($query->from ?? $today, $query->through ?? $today));
     }
 }

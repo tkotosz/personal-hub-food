@@ -43,6 +43,15 @@ query FoodDays($from: String!, $through: String!)
   }
 }
 
+query FoodToday
+@mcpTool(name: "food_today", description: "What the owner ate today so far. `missing` are the meals nobody told of yet (BREAKFAST, LUNCH, DINNER), for a reminder.") {
+  foodToday {
+    day missing complete
+    values { kcal }
+    meals { kind ordered kcal }
+  }
+}
+
 query FoodTable($words: String = "")
 @mcpTool(name: "food_table", description: "The owner's table of foods (those whose names have all of these words, or all of them) with their calories, and the usual meals.") {
   foodTable(words: $words) {

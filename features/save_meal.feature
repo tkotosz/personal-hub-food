@@ -84,6 +84,12 @@ Feature: Tell what was eaten
       | day        | meals                   | kcal | missing       |
       | 2026-12-16 | breakfast: Porridge 644 | 644  | lunch, dinner |
 
+  Scenario: The meals of today nobody told of yet
+    Then today "breakfast, lunch, dinner" are missing
+    When I say that nothing was eaten for lunch on "2026-12-16"
+    And I say that dinner on "2026-12-16" was 2 Egg
+    Then today "breakfast" is missing
+
   Scenario: The lunch was skipped, and then it was not
     When I say that nothing was eaten for lunch on "2026-12-15"
     Then the food days from "2026-12-15" through "2026-12-15" are:
