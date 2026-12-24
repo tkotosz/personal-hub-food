@@ -317,6 +317,7 @@ final readonly class MealResolvers
             'unit' => $line->unit === null ? null : self::name($line->unit),
             'values' => $line->values === null ? null : self::valueFields($line->values),
             'foodId' => $line->foodId,
+            'usualMealId' => $line->usualMealId,
             'dishCode' => $line->dishCode,
             'dishDay' => $line->dishDay?->asString(),
         ];

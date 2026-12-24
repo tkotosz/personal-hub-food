@@ -59,6 +59,13 @@ final class MealsContext implements Context
         ]);
     }
 
+    #[When('/^I say that (\w+) on "([^"]+)" was (\d+) of the usual "([^"]+)"$/')]
+    public function wasPortionsOfUsual(string $kind, string $day, string $portions, string $usual): void
+    {
+        $meal = array_find($this->table()->usualMeals, static fn (UsualMeal $one): bool => $one->name === $usual);
+        $this->tell($kind, $day, [new LineEntry((float) $portions, usualMealId: $meal->id ?? 'none')]);
+    }
+
     #[When('/^I say that (\w+) on "([^"]+)" was "([^"]+)" with (\d+) kcal$/')]
     public function wasOnce(string $kind, string $day, string $name, string $kcal): void
     {

@@ -52,6 +52,7 @@ final class MealsTest extends TestCase
         $dinner = new Meal($monday, MealKind::Dinner, []);
         $breakfast = new Meal($monday, MealKind::Breakfast, [
             new MealLine('Oatmeal', $values, 60, FoodUnit::Gram, 'an-id'),
+            new MealLine('Porridge', $values, 2, FoodUnit::Portion, usualMealId: 'a-usual-one'),
         ]);
         $lunch = new Meal($tuesday, MealKind::Lunch, [MealLine::ofDish($monday, 'A1', 'Pea soup', 0.5, $values)]);
         foreach ([$lunch, $snack, $dinner, $breakfast] as $meal) {

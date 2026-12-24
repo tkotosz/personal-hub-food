@@ -43,6 +43,7 @@ final readonly class PostgresMeals implements Meals
                     'unit' => $line->unit?->value,
                     ...($line->dishDay === null ? [
                         'foodId' => $line->foodId,
+                        'usualMealId' => $line->usualMealId,
                         'values' => $line->values,
                     ] : [
                         'dishDay' => $line->dishDay->asString(),
@@ -96,6 +97,7 @@ final readonly class PostgresMeals implements Meals
             $amount,
             FoodUnit::tryFrom(Json::text($line, 'unit')),
             is_string($line['foodId'] ?? null) ? $line['foodId'] : null,
+            usualMealId: is_string($line['usualMealId'] ?? null) ? $line['usualMealId'] : null,
         );
     }
 
