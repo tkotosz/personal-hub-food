@@ -88,6 +88,19 @@ final class MealFieldsTest extends TestCase
         ]]]], $answer);
     }
 
+    public function testToday(): void
+    {
+        $list = StandIn::giving(new FoodDayList([self::day()]));
+
+        $answer = self::send('{ foodToday { day missing } }', [ListFoodDays::class => $list]);
+
+        self::assertEquals(new FoodDaysQuery(), $list->received());
+        self::assertSame(
+            ['data' => ['foodToday' => ['day' => '2027-01-04', 'missing' => ['DINNER']]]],
+            $answer,
+        );
+    }
+
     public function testTheTableOfFoods(): void
     {
         $list = StandIn::giving(self::table());
@@ -247,6 +260,7 @@ final class MealFieldsTest extends TestCase
     public static function operations(): iterable
     {
         yield 'the days' => ['{ foodDays(from: "2027-01-04", through: "2027-01-04") { day } }', ListFoodDays::class];
+        yield 'today' => ['{ foodToday { day } }', ListFoodDays::class];
         yield 'the foods' => ['{ foodTable { foods { id } } }', ListFoods::class];
         foreach (self::OPERATIONS as $useCase => $operation) {
             yield $operation => ["mutation { $operation { userErrors { code } } }", $useCase];

@@ -12,7 +12,7 @@ service contract (personal-hub `docs/architecture.md`, section 7).
   menus and dishes, the ordered days, every lunch by its name (`foodLunches`), recording an order, the
   meals of each day, the table of foods.
 - **Tools** at `/mcp-tools/admin.graphql`: `food_ordered_days`, `food_record_order`, `food_fetch_menus`,
-  `food_days`, `food_table`, `food_save_meal`.
+  `food_days`, `food_today`, `food_table`, `food_save_meal`.
 - **Events** as CloudEvents: `food.menu.published` when a week's menu is out (`week`, `dishes`, `url`),
   `food.order.recorded` for a new order (`orderId`, `weeks`, `price`), and `food.notification.requested`
   when the owner has to look at something. The service consumes none.
@@ -48,7 +48,7 @@ A day has a breakfast, a lunch, a dinner and snacks, each at most once (`foodDay
   Telling something else about it replaces it (no lines: nothing was eaten), `add: true` adds to the ordered
   one (today's too: it was eaten then), and `removeFoodMeal` takes back what was told. A dish can be eaten on
   another day than it came (`dishDay`). `foodLunchToTell` is today's lunch while nothing was told of it, for
-  a reminder.
+  a reminder; `foodToday` has every meal still `missing` today.
 - **The table of foods** is the owner's own and starts empty. A food's values are for 100 grams, a piece or a
   portion; `source` says where they come from. The service looks nothing up. A name belongs to one food.
 - **A usual meal** is a name for foods often eaten together. On a meal it is one line, so many portions of it, with
