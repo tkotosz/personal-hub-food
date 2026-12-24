@@ -6,6 +6,9 @@ namespace App\Presentation\Http\GraphQL;
 
 use App\Application\AskMenus\AskMenus;
 use App\Application\AskMenus\Data\MenusWish;
+use App\Application\ListLunches\Data\Lunch;
+use App\Application\ListLunches\Data\LunchesQuery;
+use App\Application\ListLunches\ListLunches;
 use App\Application\ListOrderedDays\Data\DayDish;
 use App\Application\ListOrderedDays\Data\OrderedDay;
 use App\Application\ListOrderedDays\Data\OrderedDaysQuery;
@@ -48,6 +51,8 @@ use function Safe\file_get_contents;
  */
 final class AdminSubgraph
 {
+    private const int MOST_LUNCHES = 100;
+
     private ?Subgraph $subgraph = null;
 
     public function __construct(private readonly Pipelines $pipelines, private readonly MealResolvers $meals)
@@ -63,6 +68,7 @@ final class AdminSubgraph
                 'Query.foodTeletalMenu' => fn (mixed $root, array $args): ?array => $this->menu($args),
                 'Query.foodTeletalDetails' => fn (mixed $root, array $args): ?array => $this->details($args),
                 'Query.foodOrderedDays' => fn (mixed $root, array $args): array => $this->orderedDays($args),
+                'Query.foodLunches' => fn (mixed $root, array $args): array => $this->lunches($args),
                 'Query.foodLunchToTell' => fn (): ?array => $this->lunchToTell(),
                 'Mutation.recordFoodOrder' => fn (mixed $root, array $args): array => $this->recordOrder($args),
                 'Mutation.fetchFoodMenus' => fn (): array => $this->fetchMenus(),
@@ -158,6 +164,30 @@ final class AdminSubgraph
         }
 
         return array_map(self::orderedDay(...), $days->days);
+    }
+
+    /**
+     * @param array<string, mixed> $args
+     * @return array<string, mixed>
+     */
+    private function lunches(array $args): array
+    {
+        $lunches = $this->pipelines->run(ListLunches::class, new LunchesQuery(
+            Arguments::string($args, 'words'),
+            (int) max(0, min(self::MOST_LUNCHES, Arguments::number($args, 'first') ?? 0)),
+            (int) max(0, Arguments::number($args, 'skip') ?? 0),
+        ));
+        if ($lunches instanceof BrokenPipe) {
+            throw new RuntimeException('The lunches could not be read', 0, $lunches->exception);
+        }
+
+        return [
+            'total' => $lunches->total,
+            'lunches' => array_map(static fn (Lunch $lunch): array => [
+                'day' => $lunch->day->asString(),
+                'dish' => self::orderedDish($lunch->dish),
+            ], $lunches->some),
+        ];
     }
 
     /** @return array<string, mixed>|null */

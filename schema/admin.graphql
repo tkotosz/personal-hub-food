@@ -137,6 +137,19 @@ type FoodOrderedDay {
   price: Int!
 }
 
+type FoodLunch {
+  "The day it was ordered for."
+  day: String!
+  dish: FoodOrderedDish!
+}
+
+type FoodLunches {
+  "How many were found."
+  total: Int!
+  "Some of them, the newest day first."
+  lunches: [FoodLunch!]!
+}
+
 enum FoodDetailsState {
   "Teletál's page for the dish was read, and is kept for good."
   KNOWN
@@ -277,6 +290,8 @@ type Query {
   foodTeletalDetails(week: String!, day: Int!, code: String!): FoodTeletalDetails
   "The days with a lunch ordered from Teletál, from one day to another (inclusive, YYYY-MM-DD, at most 400 days)."
   foodOrderedDays(from: String!, through: String!): [FoodOrderedDay!]!
+  "Every dish ordered from Teletál, days to come too, whose name or courses have all of these words, small letters and accents aside (blank: all of them): `first` of them (at most 100) after skipping some."
+  foodLunches(words: String = "", first: Int = 50, skip: Int = 0): FoodLunches!
   "The lunch ordered for today, while nobody told whether it was eaten; null when nothing was ordered, and once the lunch was told of."
   foodLunchToTell: FoodOrderedDay
   "What was eaten on each day, from one day to another (inclusive, YYYY-MM-DD, at most 400 days)."

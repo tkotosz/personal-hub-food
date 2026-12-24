@@ -10,6 +10,7 @@ use App\Domain\Foods;
 use App\Domain\FoodUnit;
 use App\Domain\FoodValues;
 use App\Domain\UsualMeal;
+use App\Domain\Words;
 use App\Infrastructure\Uuid7;
 use DateTimeImmutable;
 use RuntimeException;
@@ -31,8 +32,8 @@ final readonly class PostgresFoods implements Foods
     public function all(): array
     {
         $foods = array_map(self::food(...), $this->rows->read('SELECT * FROM foods', []));
-        usort($foods, static fn (Food $a, Food $b): int => [Food::plain($a->name), $a->id]
-            <=> [Food::plain($b->name), $b->id]);
+        usort($foods, static fn (Food $a, Food $b): int => [Words::plain($a->name), $a->id]
+            <=> [Words::plain($b->name), $b->id]);
 
         return $foods;
     }
@@ -74,8 +75,8 @@ final readonly class PostgresFoods implements Foods
     public function usualMeals(): array
     {
         $meals = array_map(self::usualMeal(...), $this->rows->read('SELECT * FROM usual_meals', []));
-        usort($meals, static fn (UsualMeal $a, UsualMeal $b): int => [Food::plain($a->name), $a->id]
-            <=> [Food::plain($b->name), $b->id]);
+        usort($meals, static fn (UsualMeal $a, UsualMeal $b): int => [Words::plain($a->name), $a->id]
+            <=> [Words::plain($b->name), $b->id]);
 
         return $meals;
     }

@@ -7,6 +7,7 @@ namespace App\Infrastructure\InMemory;
 use App\Domain\Food;
 use App\Domain\Foods;
 use App\Domain\UsualMeal;
+use App\Domain\Words;
 use App\Infrastructure\Uuid7;
 use DateTimeImmutable;
 
@@ -66,6 +67,6 @@ final class InMemoryFoods implements Foods
 
     private static function order(string $name, string $id, string $otherName, string $otherId): int
     {
-        return [Food::plain($name), $id] <=> [Food::plain($otherName), $otherId];
+        return [Words::plain($name), $id] <=> [Words::plain($otherName), $otherId];
     }
 }

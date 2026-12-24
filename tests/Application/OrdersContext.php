@@ -4,6 +4,10 @@ declare(strict_types=1);
 
 namespace App\Tests\Application;
 
+use App\Application\ListLunches\Data\Lunch;
+use App\Application\ListLunches\Data\Lunches;
+use App\Application\ListLunches\Data\LunchesQuery;
+use App\Application\ListLunches\ListLunches;
 use App\Application\ListOrderedDays\Data\DayDish;
 use App\Application\ListOrderedDays\Data\OrderedDay;
 use App\Application\ListOrderedDays\Data\OrderedDays;
@@ -34,7 +38,7 @@ use Webmozart\Assert\Assert;
 
 use function Safe\preg_match;
 
-/** The steps about orders, shared by several features: RecordOrder, LookUpDish, ListOrderedDays. */
+/** The steps about orders, shared by several features: RecordOrder, LookUpDish, ListOrderedDays, ListLunches. */
 final class OrdersContext implements Context
 {
     private const array DAYS = [
@@ -173,6 +177,40 @@ final class OrdersContext implements Context
         $days = $this->days($day, $day);
         Assert::count($days, 1);
         Assert::same($days[0]->kcal(), (float) $kcal);
+    }
+
+    #[Then('the lunches with :words are:')]
+    public function lunchesAre(string $words, TableNode $expected): void
+    {
+        Assert::same(array_map(static fn (Lunch $lunch): array => [
+            'day' => $lunch->day->asString(),
+            'dish' => $lunch->dish->name,
+        ], $this->lunches(new LunchesQuery($words))->some), $expected->getHash());
+    }
+
+    #[Then('there is no lunch with :words')]
+    public function isNoLunch(string $words): void
+    {
+        Assert::same($this->lunches(new LunchesQuery($words))->total, 0);
+    }
+
+    #[Then('/^(\d+) of the (\d+) lunches after the first(?: (\d+))? are "([^"]+)"$/')]
+    public function someLunchesAre(string $first, string $total, string $skip, string $dishes): void
+    {
+        $lunches = $this->lunches(new LunchesQuery('', (int) $first, $skip === '' ? 1 : (int) $skip));
+        Assert::same($lunches->total, (int) $total);
+        Assert::same(
+            implode(', ', array_map(static fn (Lunch $lunch): string => $lunch->dish->name, $lunches->some)),
+            $dishes,
+        );
+    }
+
+    private function lunches(LunchesQuery $query): Lunches
+    {
+        $lunches = $this->pipelines->run(ListLunches::class, $query);
+        Assert::isInstanceOf($lunches, Lunches::class);
+
+        return $lunches;
     }
 
     /** @return list<OrderedDay> */
