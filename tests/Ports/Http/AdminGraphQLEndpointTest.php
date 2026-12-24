@@ -16,6 +16,8 @@ use App\Application\ListTeletalMenus\ListTeletalMenus;
 use App\Application\RecordOrder\Data\ConfirmedOrder;
 use App\Application\RecordOrder\Data\RecordedOrder;
 use App\Application\RecordOrder\RecordOrder;
+use App\Application\ShowLunchToTell\Data\LunchToTell;
+use App\Application\ShowLunchToTell\ShowLunchToTell;
 use App\Application\ShowMenuStatus\ShowMenuStatus;
 use App\Application\ShowTeletalDish\Data\DishQuery;
 use App\Application\ShowTeletalDish\ShowTeletalDish;
@@ -164,6 +166,37 @@ final class AdminGraphQLEndpointTest extends TestCase
         ]]]], Responses::json($answer));
     }
 
+    /** @param array<string, mixed>|null $expected */
+    #[DataProvider('lunches')]
+    public function testTheLunchToTellOf(LunchToTell $lunch, ?array $expected): void
+    {
+        $answer = self::send(
+            self::query('{ foodLunchToTell { day kcal price dishes { code name } } }'),
+            [ShowLunchToTell::class => StandIn::giving($lunch)],
+        );
+
+        self::assertSame(['data' => ['foodLunchToTell' => $expected]], Responses::json($answer));
+    }
+
+    /** @return iterable<string, array{LunchToTell, array<string, mixed>|null}> */
+    public static function lunches(): iterable
+    {
+        $menu = new OrderedDish(Made::dish('2027-W01', 1, 'P'), self::details());
+        yield 'ordered for today' => [
+            new LunchToTell(new OrderedDay(
+                Made::day('2027-01-04'),
+                [new DayDish($menu, 'Soup, Rice', 'Menu 1', 1, 1500)],
+            )),
+            [
+                'day' => '2027-01-04',
+                'kcal' => 500.5,
+                'price' => 1500,
+                'dishes' => [['code' => 'P', 'name' => 'Soup, Rice']],
+            ],
+        ];
+        yield 'nothing to tell of' => [new LunchToTell(null), null];
+    }
+
     /** @param array<string, mixed> $expected */
     #[DataProvider('recorded')]
     public function testAnOrderIsRecorded(object $result, array $expected): void
@@ -230,6 +263,7 @@ final class AdminGraphQLEndpointTest extends TestCase
             '{ foodOrderedDays(from: "2027-01-04", through: "2027-01-04") { day } }',
             ListOrderedDays::class,
         ];
+        yield 'the lunch to tell of' => ['{ foodLunchToTell { day } }', ShowLunchToTell::class];
         yield 'an order' => [
             'mutation { recordFoodOrder(input: { text: "a", confirmedAt: "2026-12-16T08:00:00.000Z" }) { new } }',
             RecordOrder::class,

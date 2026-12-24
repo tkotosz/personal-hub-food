@@ -10,6 +10,8 @@ use App\Application\ListFoodDays\ListFoodDays;
 use App\Application\ListFoods\Data\FoodsQuery;
 use App\Application\ListFoods\Data\FoodTable;
 use App\Application\ListFoods\ListFoods;
+use App\Application\ListOrderedDays\Data\DayDish;
+use App\Application\ListOrderedDays\Data\OrderedDay;
 use App\Application\RemoveMeal\Data\MealToRemove;
 use App\Application\RemoveMeal\RemoveMeal;
 use App\Application\SaveMeal\Data\LineEntry;
@@ -17,6 +19,9 @@ use App\Application\SaveMeal\Data\MealEntry;
 use App\Application\SaveMeal\SaveMeal;
 use App\Application\Shared\Data\DayMeal;
 use App\Application\Shared\Data\FoodDay;
+use App\Application\ShowLunchToTell\Data\LunchToTell;
+use App\Application\ShowLunchToTell\Data\LunchToTellQuery;
+use App\Application\ShowLunchToTell\ShowLunchToTell;
 use App\Domain\DishNotOrdered;
 use App\Domain\Food;
 use App\Domain\FoodNotFound;
@@ -114,6 +119,29 @@ final class MealsContext implements Context
             'kcal' => (string) $day->values()->kcal,
             'missing' => implode(', ', array_map(static fn (MealKind $kind): string => $kind->value, $day->missing)),
         ], $days->days), $expected->getHash());
+    }
+
+    #[Then('the lunch to tell of is :dishes')]
+    public function lunchToTellIs(string $dishes): void
+    {
+        Assert::same(implode(', ', array_map(
+            static fn (DayDish $dish): string => $dish->name,
+            $this->lunchToTell()->dishes ?? [],
+        )), $dishes);
+    }
+
+    #[Then('there is no lunch to tell of')]
+    public function isNoLunchToTell(): void
+    {
+        Assert::null($this->lunchToTell());
+    }
+
+    private function lunchToTell(): ?OrderedDay
+    {
+        $lunch = $this->pipelines->run(ShowLunchToTell::class, new LunchToTellQuery());
+        Assert::isInstanceOf($lunch, LunchToTell::class);
+
+        return $lunch->ordered;
     }
 
     #[Then('the calories of that day are not all known')]

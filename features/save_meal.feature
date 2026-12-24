@@ -4,7 +4,8 @@ Feature: Tell what was eaten
   I want to say in a few words what a meal was
 
   Rules:
-    - A lunch from Teletál is the day's lunch from the morning on, one portion of each dish, until I say otherwise.
+    - A lunch from Teletál counts when I say that I ate it, or by itself once its day is over: one portion of each dish.
+    - More told with it says that it was eaten.
     - A meal is a list of foods with their amounts, a usual meal, dishes from Teletál, or a name with its calories.
     - A meal keeps the calories it was told with, whatever happens to the food later.
     - Of a day to come nothing can be told.
@@ -30,13 +31,35 @@ Feature: Tell what was eaten
       | 2026-W51 | Wednesday | S    | Cake            | 700   | 3        |
       | 2026-W51 | Thursday  | P    | Corn soup       | 2000  | 1        |
 
-  Scenario: The ordered lunch counts by itself, one portion of each dish
+  Scenario: The ordered lunch counts by itself once its day is over, one portion of each dish
     Given 4 dishes are looked up
     Then the food days from "2026-12-15" through "2026-12-17" are:
-      | day        | meals                                 | kcal | missing           |
-      | 2026-12-15 | lunch: Pea soup 150                   | 150  | breakfast, dinner |
-      | 2026-12-16 | lunch: Bean soup, Rice 500 + Cake 400 | 900  | breakfast, dinner |
-      | 2026-12-17 |                                       | 0    |                   |
+      | day        | meals               | kcal | missing                  |
+      | 2026-12-15 | lunch: Pea soup 150 | 150  | breakfast, dinner        |
+      | 2026-12-16 |                     | 0    | breakfast, lunch, dinner |
+      | 2026-12-17 |                     | 0    |                          |
+    And the lunch to tell of is "Bean soup, Rice, Cake"
+
+  Scenario: Today's lunch was eaten
+    Given 4 dishes are looked up
+    When I say that lunch on "2026-12-16" was 1 of the dish P
+    Then the food days from "2026-12-16" through "2026-12-16" are:
+      | day        | meals                      | kcal | missing           |
+      | 2026-12-16 | lunch: Bean soup, Rice 500 | 500  | breakfast, dinner |
+    And there is no lunch to tell of
+    When I take back what I said of the lunch on "2026-12-16"
+    Then the lunch to tell of is "Bean soup, Rice, Cake"
+
+  Scenario: Today's lunch was skipped: there is nothing more to tell of it
+    When I say that nothing was eaten for lunch on "2026-12-16"
+    Then there is no lunch to tell of
+
+  Scenario: More with today's lunch: it was eaten
+    Given 4 dishes are looked up
+    When I add 1 Egg to the lunch on "2026-12-16"
+    Then the food days from "2026-12-16" through "2026-12-16" are:
+      | day        | meals                                          | kcal | missing           |
+      | 2026-12-16 | lunch: Bean soup, Rice 500 + Cake 400 + Egg 80 | 980  | breakfast, dinner |
 
   Scenario: A lunch whose calories are not known yet
     Then the food days from "2026-12-15" through "2026-12-15" are:
@@ -50,8 +73,8 @@ Feature: Tell what was eaten
     And I add 1 Pancake to the dinner on "2026-12-16"
     And 4 dishes are looked up
     Then the food days from "2026-12-16" through "2026-12-16" are:
-      | day        | meals                                                                                                                                    | kcal | missing |
-      | 2026-12-16 | breakfast: Oatmeal 222 + Milk 100 + Egg 160; lunch: Bean soup, Rice 500 + Cake 400; dinner: A slice of a birthday cake 350 + Pancake 450 | 2182 |         |
+      | day        | meals                                                                                             | kcal | missing |
+      | 2026-12-16 | breakfast: Oatmeal 222 + Milk 100 + Egg 160; dinner: A slice of a birthday cake 350 + Pancake 450 | 1282 | lunch   |
 
   Scenario: The lunch was skipped, and then it was not
     When I say that nothing was eaten for lunch on "2026-12-15"

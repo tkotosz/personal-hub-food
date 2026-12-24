@@ -15,6 +15,8 @@ use App\Application\ListTeletalMenus\ListTeletalMenus;
 use App\Application\RecordOrder\Data\ConfirmedOrder;
 use App\Application\RecordOrder\Data\RecordedOrder;
 use App\Application\RecordOrder\RecordOrder;
+use App\Application\ShowLunchToTell\Data\LunchToTellQuery;
+use App\Application\ShowLunchToTell\ShowLunchToTell;
 use App\Application\ShowMenuStatus\Data\MenuStatusQuery;
 use App\Application\ShowMenuStatus\ShowMenuStatus;
 use App\Application\ShowTeletalDish\Data\DishQuery;
@@ -61,6 +63,7 @@ final class AdminSubgraph
                 'Query.foodTeletalMenu' => fn (mixed $root, array $args): ?array => $this->menu($args),
                 'Query.foodTeletalDetails' => fn (mixed $root, array $args): ?array => $this->details($args),
                 'Query.foodOrderedDays' => fn (mixed $root, array $args): array => $this->orderedDays($args),
+                'Query.foodLunchToTell' => fn (): ?array => $this->lunchToTell(),
                 'Mutation.recordFoodOrder' => fn (mixed $root, array $args): array => $this->recordOrder($args),
                 'Mutation.fetchFoodMenus' => fn (): array => $this->fetchMenus(),
                 ...$this->meals->all(),
@@ -154,12 +157,23 @@ final class AdminSubgraph
             throw new RuntimeException('The orders could not be read', 0, $days->exception);
         }
 
-        return array_map(static fn (OrderedDay $day): array => [
-            'day' => $day->day->asString(),
-            'dishes' => array_map(self::orderedDish(...), $day->dishes),
-            'kcal' => $day->kcal(),
-            'price' => $day->price(),
-        ], $days->days);
+        return array_map(self::orderedDay(...), $days->days);
+    }
+
+    /** @return array<string, mixed>|null */
+    private function lunchToTell(): ?array
+    {
+        $lunch = $this->pipelines->run(ShowLunchToTell::class, new LunchToTellQuery());
+
+        return match (true) {
+            $lunch instanceof BrokenPipe => throw new RuntimeException(
+                "Today's lunch could not be read",
+                0,
+                $lunch->exception,
+            ),
+            $lunch->ordered === null => null,
+            default => self::orderedDay($lunch->ordered),
+        };
     }
 
     /**
@@ -218,6 +232,17 @@ final class AdminSubgraph
                 'whatToDo' => $status->problem->whatToDo,
             ],
             'asked' => $status->asked,
+        ];
+    }
+
+    /** @return array<string, mixed> */
+    private static function orderedDay(OrderedDay $day): array
+    {
+        return [
+            'day' => $day->day->asString(),
+            'dishes' => array_map(self::orderedDish(...), $day->dishes),
+            'kcal' => $day->kcal(),
+            'price' => $day->price(),
         ];
     }
 

@@ -243,7 +243,7 @@ type FoodMealLine {
 
 type FoodMeal {
   kind: FoodMealKind!
-  "True for a lunch as it was ordered, one portion of each dish: nobody told anything else."
+  "True for a lunch as it was ordered, one portion of each dish: nobody told anything, and the day is over. Today's counts once it is told."
   ordered: Boolean!
   "Empty when nothing was eaten."
   lines: [FoodMealLine!]!
@@ -275,6 +275,8 @@ type Query {
   foodTeletalDetails(week: String!, day: Int!, code: String!): FoodTeletalDetails
   "The days with a lunch ordered from Teletál, from one day to another (inclusive, YYYY-MM-DD, at most 400 days)."
   foodOrderedDays(from: String!, through: String!): [FoodOrderedDay!]!
+  "The lunch ordered for today, while nobody told whether it was eaten; null when nothing was ordered, and once the lunch was told of."
+  foodLunchToTell: FoodOrderedDay
   "What was eaten on each day, from one day to another (inclusive, YYYY-MM-DD, at most 400 days)."
   foodDays(from: String!, through: String!): [FoodDay!]!
   "The foods whose names have all of these words, small letters and accents aside (blank: every food), and the usual meals."

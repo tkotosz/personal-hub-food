@@ -23,8 +23,8 @@ use App\Domain\Week;
 use Psr\Clock\ClockInterface;
 
 /**
- * What was eaten on some days. What Teletál brought for a day is that day's lunch from the morning on, one portion of
- * each dish, until the owner tells something else about the lunch. The stores can be down: that throws.
+ * What was eaten on some days. What Teletál brought for a day is that day's lunch, one portion of each dish: when the
+ * owner says so, or by itself once the day is over and nothing else was told. The stores can be down: that throws.
  */
 final readonly class FoodDays
 {
@@ -45,6 +45,14 @@ final readonly class FoodDays
     public function of(Day $day): FoodDay
     {
         return $this->between($day, $day)[0];
+    }
+
+    /** The lunch as it was ordered for a day, whether it was eaten yet or not; null when nothing was. */
+    public function orderedLunch(Day $day): ?Meal
+    {
+        $ordered = ($this->ordered)(new OrderedDaysQuery($day, $day))->days[0] ?? null;
+
+        return $ordered === null ? null : self::lunch($day, $ordered->dishes);
     }
 
     /** @return non-empty-list<FoodDay> each day, the first one first */
@@ -68,7 +76,7 @@ final readonly class FoodDays
             $days[] = self::day(
                 $day,
                 $told[$day->asString()] ?? [],
-                $isToCome ? [] : $ordered[$day->asString()] ?? [],
+                $day->isBefore($today) ? $ordered[$day->asString()] ?? [] : [],
                 $dishes,
                 $isToCome,
                 self::goal($goals, $day),
