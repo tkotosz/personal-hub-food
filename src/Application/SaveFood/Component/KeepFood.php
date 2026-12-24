@@ -11,6 +11,7 @@ use App\Domain\Foods;
 use App\Domain\FoodUnit;
 use App\Domain\InvalidValue;
 use App\Domain\NameTaken;
+use App\Domain\Words;
 use Psr\Clock\ClockInterface;
 
 /** A name is one food's only, so that a word finds what is meant. The store can be down: that throws. */
@@ -43,7 +44,7 @@ final readonly class KeepFood
             $name,
             array_values(array_filter(
                 array_map(trim(...), $entry->otherNames),
-                static fn (string $other): bool => $other !== '' && Food::plain($other) !== Food::plain($name),
+                static fn (string $other): bool => $other !== '' && Words::plain($other) !== Words::plain($name),
             )),
             $entry->unit,
             $entry->values,

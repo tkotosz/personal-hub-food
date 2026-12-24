@@ -12,6 +12,7 @@ use App\Domain\InvalidValue;
 use App\Domain\NameTaken;
 use App\Domain\UsualMeal;
 use App\Domain\UsualMealNotFound;
+use App\Domain\Words;
 use Psr\Clock\ClockInterface;
 
 /** The store can be down: that throws. */
@@ -47,7 +48,7 @@ final readonly class KeepUsualMeal
             }
         }
         foreach ($others as $other) {
-            if ($other->id !== $entry->id && Food::plain($other->name) === Food::plain($name)) {
+            if ($other->id !== $entry->id && Words::plain($other->name) === Words::plain($name)) {
                 return new NameTaken($name, $other->id);
             }
         }

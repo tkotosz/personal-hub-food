@@ -9,7 +9,8 @@ It is built with the [Turnout](https://turnout.readthedocs.io/) framework and me
 service contract (personal-hub `docs/architecture.md`, section 7).
 
 - **Admin GraphQL** at `/graphql/admin`: a Federation v2 subgraph (`schema/admin.graphql`): Teletál's
-  menus and dishes, the ordered days and recording an order, the meals of each day, the table of foods.
+  menus and dishes, the ordered days, every lunch by its name (`foodLunches`), recording an order, the
+  meals of each day, the table of foods.
 - **Tools** at `/mcp-tools/admin.graphql`: `food_ordered_days`, `food_record_order`, `food_fetch_menus`,
   `food_days`, `food_table`, `food_save_meal`.
 - **Events** as CloudEvents: `food.menu.published` when a week's menu is out (`week`, `dishes`, `url`),

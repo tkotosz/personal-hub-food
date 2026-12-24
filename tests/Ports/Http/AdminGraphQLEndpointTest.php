@@ -5,6 +5,10 @@ declare(strict_types=1);
 namespace App\Tests\Ports\Http;
 
 use App\Application\AskMenus\AskMenus;
+use App\Application\ListLunches\Data\Lunch;
+use App\Application\ListLunches\Data\Lunches;
+use App\Application\ListLunches\Data\LunchesQuery;
+use App\Application\ListLunches\ListLunches;
 use App\Application\ListOrderedDays\Data\DayDish;
 use App\Application\ListOrderedDays\Data\OrderedDay;
 use App\Application\ListOrderedDays\Data\OrderedDays;
@@ -166,6 +170,34 @@ final class AdminGraphQLEndpointTest extends TestCase
         ]]]], Responses::json($answer));
     }
 
+    /** @param array{int, int} $asked */
+    #[DataProvider('pages')]
+    public function testEveryLunch(string $arguments, string $words, array $asked): void
+    {
+        $dish = new DayDish(new OrderedDish(Made::dish('2027-W01', 1, 'A1')), 'Pea soup', null, 1, 900);
+        $list = StandIn::giving(new Lunches(7, [new Lunch(Made::day('2027-01-04'), $dish)]));
+
+        $answer = self::send(
+            self::query('{ foodLunches' . $arguments . ' { total lunches { day dish { code name price } } } }'),
+            [ListLunches::class => $list],
+        );
+
+        self::assertEquals(new LunchesQuery($words, ...$asked), $list->received());
+        self::assertSame(['data' => ['foodLunches' => ['total' => 7, 'lunches' => [[
+            'day' => '2027-01-04',
+            'dish' => ['code' => 'A1', 'name' => 'Pea soup', 'price' => 900],
+        ]]]]], Responses::json($answer));
+    }
+
+    /** @return iterable<string, array{string, string, array{int, int}}> */
+    public static function pages(): iterable
+    {
+        yield 'the newest' => ['', '', [50, 0]];
+        yield 'the next of those found' => ['(words: "pea", first: 20, skip: 40)', 'pea', [20, 40]];
+        yield 'at most a hundred' => ['(first: 5000, skip: -3)', '', [100, 0]];
+        yield 'none' => ['(first: -1)', '', [0, 0]];
+    }
+
     /** @param array<string, mixed>|null $expected */
     #[DataProvider('lunches')]
     public function testTheLunchToTellOf(LunchToTell $lunch, ?array $expected): void
@@ -263,6 +295,7 @@ final class AdminGraphQLEndpointTest extends TestCase
             '{ foodOrderedDays(from: "2027-01-04", through: "2027-01-04") { day } }',
             ListOrderedDays::class,
         ];
+        yield 'the lunches' => ['{ foodLunches { total } }', ListLunches::class];
         yield 'the lunch to tell of' => ['{ foodLunchToTell { day } }', ShowLunchToTell::class];
         yield 'an order' => [
             'mutation { recordFoodOrder(input: { text: "a", confirmedAt: "2026-12-16T08:00:00.000Z" }) { new } }',
