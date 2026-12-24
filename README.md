@@ -50,7 +50,8 @@ A day has a breakfast, a lunch, a dinner and snacks, each at most once (`foodDay
   a reminder.
 - **The table of foods** is the owner's own and starts empty. A food's values are for 100 grams, a piece or a
   portion; `source` says where they come from. The service looks nothing up. A name belongs to one food.
-- **A usual meal** is a name for foods often eaten together. Telling it puts its foods on the meal.
+- **A usual meal** is a name for foods often eaten together. On a meal it is one line, so many portions of it, with
+  the values its foods have then (`usualMealId`).
 - **A meal keeps the values it was told with.** Correcting a food changes later meals only. A dish of
   Teletál's is the exception: its values are Teletál's, and come when it is looked up.
 - **`missing`** has the meals nobody told of yet. A menu for the whole day (`DishKey::WHOLE_DAY`) leaves

@@ -6,7 +6,8 @@ namespace App\Domain;
 
 /**
  * Something eaten. A food keeps the values it was entered with; something eaten once has only a name and its values. A
- * dish ordered from Teletál is named by its day and code, and its values are Teletál's: null until they are known.
+ * dish ordered from Teletál is named by its day and code, and its values are Teletál's: null until they are known. A
+ * usual meal is one line, with the values its foods had together when it was entered.
  */
 final readonly class MealLine
 {
@@ -19,6 +20,7 @@ final readonly class MealLine
         public ?string $foodId = null,
         public ?Day $dishDay = null,
         public ?string $dishCode = null,
+        public ?string $usualMealId = null,
     ) {
     }
 

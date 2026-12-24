@@ -16,6 +16,7 @@ use App\Domain\Food;
 use App\Domain\FoodNotFound;
 use App\Domain\Foods;
 use App\Domain\FoodUnit;
+use App\Domain\FoodValues;
 use App\Domain\InvalidValue;
 use App\Domain\Meal;
 use App\Domain\MealKind;
@@ -100,15 +101,16 @@ final readonly class UnderstandLines
         if ($meal === null) {
             return new UsualMealNotFound();
         }
-        $lines = [];
+        $values = [];
         foreach ($meal->foods as $amount) {
             $food = $this->foods->find($amount->foodId);
             if ($food !== null) {
-                $lines[] = self::ofFood($food, $amount->amount * $portions);
+                $values[] = $food->amount($amount->amount * $portions);
             }
         }
+        $all = FoodValues::sum($values);
 
-        return $lines;
+        return [new MealLine($meal->name, $all, $portions, FoodUnit::Portion, usualMealId: $meal->id)];
     }
 
     /** @return list<MealLine>|DishNotOrdered */

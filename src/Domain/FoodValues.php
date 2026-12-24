@@ -27,6 +27,23 @@ final readonly class FoodValues
         );
     }
 
+    /**
+     * All of it together. A sum of grams is null when one is not known; the calories are of those known.
+     *
+     * @param list<?FoodValues> $all
+     */
+    public static function sum(array $all): self
+    {
+        $grams = static fn (array $of): ?float => in_array(null, $of, true) ? null : round(array_sum($of), 1);
+
+        return new self(
+            round(array_sum(array_map(static fn (?self $one): float => $one->kcal ?? 0.0, $all)), 1),
+            $grams(array_map(static fn (?self $one): ?float => $one?->protein, $all)),
+            $grams(array_map(static fn (?self $one): ?float => $one?->carbohydrate, $all)),
+            $grams(array_map(static fn (?self $one): ?float => $one?->fat, $all)),
+        );
+    }
+
     public function times(float $factor): self
     {
         $of = static fn (?float $grams): ?float => $grams === null ? null : round($grams * $factor, 1);

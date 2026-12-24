@@ -63,7 +63,7 @@ final class MealFieldsTest extends TestCase
 
         $answer = self::send('{ foodDays(from: "2027-01-04", through: "2027-01-05") { day missing complete goal'
             . ' values { kcal protein carbohydrate fat } meals { kind ordered kcal lines { name amount unit foodId'
-            . ' dishCode dishDay values { kcal protein } } } } }', [ListFoodDays::class => $list]);
+            . ' usualMealId dishCode dishDay values { kcal protein } } } } }', [ListFoodDays::class => $list]);
 
         self::assertEquals(new FoodDaysQuery(Made::day('2027-01-04'), Made::day('2027-01-05')), $list->received());
         self::assertSame(['data' => ['foodDays' => [[
@@ -71,15 +71,18 @@ final class MealFieldsTest extends TestCase
             'missing' => ['DINNER'],
             'complete' => false,
             'goal' => -200,
-            'values' => ['kcal' => 222, 'protein' => null, 'carbohydrate' => null, 'fat' => null],
+            'values' => ['kcal' => 282, 'protein' => null, 'carbohydrate' => null, 'fat' => null],
             'meals' => [
-                ['kind' => 'BREAKFAST', 'ordered' => false, 'kcal' => 222, 'lines' => [[
-                    'name' => 'Oatmeal', 'amount' => 60, 'unit' => 'GRAM', 'foodId' => 'f1', 'dishCode' => null,
-                    'dishDay' => null, 'values' => ['kcal' => 222, 'protein' => 7.8],
+                ['kind' => 'BREAKFAST', 'ordered' => false, 'kcal' => 282, 'lines' => [[
+                    'name' => 'Oatmeal', 'amount' => 60, 'unit' => 'GRAM', 'foodId' => 'f1', 'usualMealId' => null,
+                    'dishCode' => null, 'dishDay' => null, 'values' => ['kcal' => 222, 'protein' => 7.8],
+                ], [
+                    'name' => 'Coffee', 'amount' => 2, 'unit' => 'PORTION', 'foodId' => null, 'usualMealId' => 'u1',
+                    'dishCode' => null, 'dishDay' => null, 'values' => ['kcal' => 60, 'protein' => null],
                 ]]],
                 ['kind' => 'LUNCH', 'ordered' => true, 'kcal' => null, 'lines' => [[
-                    'name' => 'Pea soup', 'amount' => 1, 'unit' => 'PORTION', 'foodId' => null, 'dishCode' => 'A1',
-                    'dishDay' => '2027-01-04', 'values' => null,
+                    'name' => 'Pea soup', 'amount' => 1, 'unit' => 'PORTION', 'foodId' => null, 'usualMealId' => null,
+                    'dishCode' => 'A1', 'dishDay' => '2027-01-04', 'values' => null,
                 ]]],
             ],
         ]]]], $answer);
@@ -283,6 +286,7 @@ final class MealFieldsTest extends TestCase
         return new FoodDay($day, [
             new DayMeal(new Meal($day, MealKind::Breakfast, [
                 new MealLine('Oatmeal', new FoodValues(222, 7.8), 60, FoodUnit::Gram, 'f1'),
+                new MealLine('Coffee', new FoodValues(60), 2, FoodUnit::Portion, usualMealId: 'u1'),
             ]), false),
             new DayMeal(new Meal($day, MealKind::Lunch, [
                 MealLine::ofDish($day, 'A1', 'Pea soup', 1, null),

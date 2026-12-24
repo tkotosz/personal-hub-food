@@ -7,6 +7,7 @@ Feature: Tell what was eaten
     - A lunch from Teletál counts when I say that I ate it, or by itself once its day is over: one portion of each dish.
     - More told with it says that it was eaten.
     - A meal is a list of foods with their amounts, a usual meal, dishes from Teletál, or a name with its calories.
+    - A usual meal is one line, however many portions of it.
     - A meal keeps the calories it was told with, whatever happens to the food later.
     - Of a day to come nothing can be told.
 
@@ -73,8 +74,15 @@ Feature: Tell what was eaten
     And I add 1 Pancake to the dinner on "2026-12-16"
     And 4 dishes are looked up
     Then the food days from "2026-12-16" through "2026-12-16" are:
-      | day        | meals                                                                                             | kcal | missing |
-      | 2026-12-16 | breakfast: Oatmeal 222 + Milk 100 + Egg 160; dinner: A slice of a birthday cake 350 + Pancake 450 | 1282 | lunch   |
+      | day        | meals                                                                                   | kcal | missing |
+      | 2026-12-16 | breakfast: Porridge 322 + Egg 160; dinner: A slice of a birthday cake 350 + Pancake 450 | 1282 | lunch   |
+
+  Scenario: Two portions of a usual meal are one line
+    When I say that breakfast on "2026-12-16" was 2 of the usual "Porridge"
+    And the food "Oatmeal" is corrected to 100 kcal
+    Then the food days from "2026-12-16" through "2026-12-16" are:
+      | day        | meals                   | kcal | missing       |
+      | 2026-12-16 | breakfast: Porridge 644 | 644  | lunch, dinner |
 
   Scenario: The lunch was skipped, and then it was not
     When I say that nothing was eaten for lunch on "2026-12-15"

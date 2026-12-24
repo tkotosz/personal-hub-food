@@ -34,26 +34,13 @@ final readonly class FoodDay
     /** All of it together. A sum of grams is null when a line's are not known; the calories are of the lines known. */
     public function values(): FoodValues
     {
-        $lines = array_map(static fn (MealLine $line): ?FoodValues => $line->values, $this->lines());
-
-        return new FoodValues(
-            round(array_sum(array_map(static fn (?FoodValues $one): float => $one->kcal ?? 0.0, $lines)), 1),
-            self::grams(array_map(static fn (?FoodValues $one): ?float => $one?->protein, $lines)),
-            self::grams(array_map(static fn (?FoodValues $one): ?float => $one?->carbohydrate, $lines)),
-            self::grams(array_map(static fn (?FoodValues $one): ?float => $one?->fat, $lines)),
-        );
+        return FoodValues::sum(array_map(static fn (MealLine $line): ?FoodValues => $line->values, $this->lines()));
     }
 
     /** Whether the calories of everything eaten are known. */
     public function isComplete(): bool
     {
         return array_all($this->lines(), static fn (MealLine $line): bool => $line->values !== null);
-    }
-
-    /** @param list<?float> $grams */
-    private static function grams(array $grams): ?float
-    {
-        return in_array(null, $grams, true) ? null : round(array_sum($grams), 1);
     }
 
     /** @return list<MealLine> */
