@@ -26,8 +26,8 @@ use App\Application\SaveMeal\Data\MealEntry;
 use App\Application\SaveMeal\SaveMeal;
 use App\Application\SaveUsualMeal\Data\UsualMealEntry;
 use App\Application\SaveUsualMeal\SaveUsualMeal;
-use App\Application\Shared\Data\DayMeal;
 use App\Application\Shared\Data\FoodDay;
+use App\Application\Shared\Data\WaitingDish;
 use App\Domain\DishNotOrdered;
 use App\Domain\Food;
 use App\Domain\FoodAmount;
@@ -36,6 +36,7 @@ use App\Domain\FoodNotFound;
 use App\Domain\FoodUnit;
 use App\Domain\FoodValues;
 use App\Domain\InvalidValue;
+use App\Domain\Meal;
 use App\Domain\MealKind;
 use App\Domain\MealLine;
 use App\Domain\NameTaken;
@@ -295,12 +296,20 @@ final readonly class MealResolvers
     {
         return [
             'day' => $day->day->asString(),
-            'meals' => array_map(static fn (DayMeal $meal): array => [
-                'kind' => self::name($meal->meal->kind),
-                'ordered' => $meal->ordered,
-                'lines' => array_map(self::lineFields(...), $meal->meal->lines),
-                'kcal' => $meal->meal->kcal(),
+            'meals' => array_map(static fn (Meal $meal): array => [
+                'kind' => self::name($meal->kind),
+                'ordered' => false,
+                'lines' => array_map(self::lineFields(...), $meal->lines),
+                'kcal' => $meal->kcal(),
             ], $day->meals),
+            'waiting' => array_map(static fn (WaitingDish $waiting): array => [
+                'day' => $waiting->day->asString(),
+                'code' => $waiting->dish->dish->key->code,
+                'name' => $waiting->dish->name,
+                'portions' => $waiting->portions,
+                'kcal' => $waiting->dish->dish->details?->kcal(),
+                'photo' => $waiting->dish->photo(),
+            ], $day->waiting),
             'missing' => array_map(self::name(...), $day->missing),
             'values' => self::valueFields($day->values()),
             'complete' => $day->isComplete(),

@@ -4,8 +4,8 @@ Feature: Tell what was eaten
   I want to say in a few words what a meal was
 
   Rules:
-    - A lunch from Teletál counts when I say that I ate it, or by itself once its day is over: one portion of each dish.
-    - More told with it says that it was eaten.
+    - A lunch from Teletál counts only when I say that I ate it, never by itself.
+    - A dish I did not eat waits on its day and the two after it, so many portions of it as are left.
     - A meal is a list of foods with their amounts, a usual meal, dishes from Teletál, or a name with its calories.
     - A usual meal is one line, however many portions of it.
     - A meal keeps the calories it was told with, whatever happens to the food later.
@@ -32,14 +32,40 @@ Feature: Tell what was eaten
       | 2026-W51 | Wednesday | S    | Cake            | 700   | 3        |
       | 2026-W51 | Thursday  | P    | Corn soup       | 2000  | 1        |
 
-  Scenario: The ordered lunch counts by itself once its day is over, one portion of each dish
+  Scenario: The ordered lunch never counts by itself, also when its day is over
     Given 4 dishes are looked up
     Then the food days from "2026-12-15" through "2026-12-17" are:
-      | day        | meals               | kcal | missing                  |
-      | 2026-12-15 | lunch: Pea soup 150 | 150  | breakfast, dinner        |
-      | 2026-12-16 |                     | 0    | breakfast, lunch, dinner |
-      | 2026-12-17 |                     | 0    |                          |
+      | day        | meals | kcal | missing                  |
+      | 2026-12-15 |       | 0    | breakfast, lunch, dinner |
+      | 2026-12-16 |       | 0    | breakfast, lunch, dinner |
+      | 2026-12-17 |       | 0    |                          |
     And the lunch to tell of is "Bean soup, Rice, Cake"
+
+  Scenario: What was not eaten waits, on its day and the two after it
+    Given Teletál confirmed the order 1002:
+      | week     | day    | code | dish  | price | portions |
+      | 2026-W51 | Monday | A2   | Salad | 800   | 1        |
+    Then these dishes wait from "2026-12-13" through "2026-12-17":
+      | day        | waiting                                                                                             |
+      | 2026-12-13 |                                                                                                     |
+      | 2026-12-14 | 1 Salad of 2026-12-14                                                                               |
+      | 2026-12-15 | 1 Salad of 2026-12-14; 1 Pea soup of 2026-12-15                                                     |
+      | 2026-12-16 | 1 Salad of 2026-12-14; 1 Pea soup of 2026-12-15; 1 Bean soup, Rice of 2026-12-16; 3 Cake of 2026-12-16 |
+      | 2026-12-17 |                                                                                                     |
+
+  Scenario: One dish of the day, and one that waited since the day before
+    Given 4 dishes are looked up
+    When I add 1 of the dish S to the lunch on "2026-12-16"
+    And I add 1 of the dish A1 of "2026-12-15" to the lunch on "2026-12-16"
+    Then the food days from "2026-12-15" through "2026-12-16" are:
+      | day        | meals                          | kcal | missing                  |
+      | 2026-12-15 |                                | 0    | breakfast, lunch, dinner |
+      | 2026-12-16 | lunch: Cake 400 + Pea soup 150 | 550  | breakfast, dinner        |
+    # no longer on the day it came either
+    And these dishes wait from "2026-12-15" through "2026-12-16":
+      | day        | waiting                                                |
+      | 2026-12-15 |                                                        |
+      | 2026-12-16 | 1 Bean soup, Rice of 2026-12-16; 2 Cake of 2026-12-16 |
 
   Scenario: Today's lunch was eaten
     Given 4 dishes are looked up
@@ -55,14 +81,18 @@ Feature: Tell what was eaten
     When I say that nothing was eaten for lunch on "2026-12-16"
     Then there is no lunch to tell of
 
-  Scenario: More with today's lunch: it was eaten
+  Scenario: Something else for lunch does not say that the ordered dishes were eaten
     Given 4 dishes are looked up
     When I add 1 Egg to the lunch on "2026-12-16"
     Then the food days from "2026-12-16" through "2026-12-16" are:
-      | day        | meals                                          | kcal | missing           |
-      | 2026-12-16 | lunch: Bean soup, Rice 500 + Cake 400 + Egg 80 | 980  | breakfast, dinner |
+      | day        | meals         | kcal | missing           |
+      | 2026-12-16 | lunch: Egg 80 | 80   | breakfast, dinner |
+    And these dishes wait from "2026-12-16" through "2026-12-16":
+      | day        | waiting                                                                          |
+      | 2026-12-16 | 1 Pea soup of 2026-12-15; 1 Bean soup, Rice of 2026-12-16; 3 Cake of 2026-12-16 |
 
   Scenario: A lunch whose calories are not known yet
+    When I say that lunch on "2026-12-15" was 1 of the dish A1
     Then the food days from "2026-12-15" through "2026-12-15" are:
       | day        | meals             | kcal | missing           |
       | 2026-12-15 | lunch: Pea soup ? | 0    | breakfast, dinner |
@@ -96,10 +126,9 @@ Feature: Tell what was eaten
       | day        | meals          | kcal | missing           |
       | 2026-12-15 | lunch: nothing | 0    | breakfast, dinner |
     When I take back what I said of the lunch on "2026-12-15"
-    And 4 dishes are looked up
     Then the food days from "2026-12-15" through "2026-12-15" are:
-      | day        | meals               | kcal | missing           |
-      | 2026-12-15 | lunch: Pea soup 150 | 150  | breakfast, dinner |
+      | day        | meals | kcal | missing                  |
+      | 2026-12-15 |       | 0    | breakfast, lunch, dinner |
 
   Scenario: Half of the lunch, and the rest another day
     When I say that lunch on "2026-12-15" was 0.5 of the dish A1
@@ -112,8 +141,15 @@ Feature: Tell what was eaten
       | 2026-12-15 | lunch: Pea soup 75                              | 75   | breakfast, dinner |
       | 2026-12-16 | lunch: Bean soup, Rice 500; dinner: Pea soup 75 | 575  | breakfast         |
 
-  Scenario: More with the ordered lunch
-    When I add 1 Egg to the lunch on "2026-12-15"
+  Scenario: The half that is left waits
+    When I say that lunch on "2026-12-15" was 0.5 of the dish A1
+    Then these dishes wait from "2026-12-15" through "2026-12-15":
+      | day        | waiting                    |
+      | 2026-12-15 | 0.5 Pea soup of 2026-12-15 |
+
+  Scenario: More with a lunch that was eaten
+    When I say that lunch on "2026-12-15" was 1 of the dish A1
+    And I add 1 Egg to the lunch on "2026-12-15"
     And 4 dishes are looked up
     Then the food days from "2026-12-15" through "2026-12-15" are:
       | day        | meals                        | kcal | missing           |
@@ -123,6 +159,7 @@ Feature: Tell what was eaten
     Given Teletál confirmed the order 1002:
       | week     | day    | code | dish     | price | portions |
       | 2026-W51 | Monday | Z10  | Full Day | 4000  | 1        |
+    When I say that lunch on "2026-12-14" was 1 of the dish Z10
     Then the food days from "2026-12-14" through "2026-12-14" are:
       | day        | meals             | kcal | missing |
       | 2026-12-14 | lunch: Full Day ? | 0    |         |

@@ -10,7 +10,7 @@ use App\Application\Shared\Data\FoodDay;
 use Turnout\Pipeline\BrokenPipe;
 use Turnout\Pipeline\Pipeline;
 
-/** The use case: what the owner told of a meal is forgotten; a lunch is what was ordered again. */
+/** The use case: what the owner told of a meal is forgotten: nobody told of it yet. */
 final readonly class RemoveMeal
 {
     /** @return Pipeline<MealToRemove, FoodDay, BrokenPipe> */
