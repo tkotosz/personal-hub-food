@@ -290,10 +290,7 @@ final class AdminSubgraph
             'price' => $dish->price,
             'kcal' => $details?->kcal(),
             'nutrition' => self::nutritionFields($details?->nutrition() ?? new Nutrition()),
-            'photo' => array_find(
-                array_map(static fn (TeletalCourse $course): ?string => $course->photo, $courses),
-                static fn (?string $photo): bool => $photo !== null,
-            ),
+            'photo' => $dish->photo(),
             'details' => match (true) {
                 $details !== null => 'KNOWN',
                 $dish->dish->exists => 'PENDING',

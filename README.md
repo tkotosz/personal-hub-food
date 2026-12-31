@@ -43,11 +43,12 @@ What is not known is null, never zero or none.
 
 A day has a breakfast, a lunch, a dinner and snacks, each at most once (`foodDays`, `saveFoodMeal`).
 
-- **The ordered lunch counts once the owner says that they ate it**, or by itself when the day is over and
-  nothing was told of the lunch: one portion of each dish, as more portions are for other days or people.
-  Telling something else about it replaces it (no lines: nothing was eaten), `add: true` adds to the ordered
-  one (today's too: it was eaten then), and `removeFoodMeal` takes back what was told. A dish can be eaten on
-  another day than it came (`dishDay`). `foodLunchToTell` is today's lunch while nothing was told of it, for
+- **An ordered lunch counts only once the owner says that they ate it**, never by itself: a day whose lunch
+  nobody told of has it `missing`. Telling a meal replaces it (no lines: nothing was eaten), `add: true` adds to
+  what was told, and `removeFoodMeal` takes it back.
+- **`waiting`** has the dishes of the day and the two before it that are not eaten yet, with the portions left: some
+  of Friday's are for the weekend. A dish can be eaten on another day than it came (`dishDay`), and as another meal
+  than lunch. `foodLunchToTell` is today's lunch while nothing was told of it, for
   a reminder; `foodToday` has every meal still `missing` today.
 - **The table of foods** is the owner's own and starts empty. A food's values are for 100 grams, a piece or a
   portion; `source` says where they come from. The service looks nothing up. A name belongs to one food.

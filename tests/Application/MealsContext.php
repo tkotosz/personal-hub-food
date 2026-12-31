@@ -17,8 +17,8 @@ use App\Application\RemoveMeal\RemoveMeal;
 use App\Application\SaveMeal\Data\LineEntry;
 use App\Application\SaveMeal\Data\MealEntry;
 use App\Application\SaveMeal\SaveMeal;
-use App\Application\Shared\Data\DayMeal;
 use App\Application\Shared\Data\FoodDay;
+use App\Application\Shared\Data\WaitingDish;
 use App\Application\ShowLunchToTell\Data\LunchToTell;
 use App\Application\ShowLunchToTell\Data\LunchToTellQuery;
 use App\Application\ShowLunchToTell\ShowLunchToTell;
@@ -27,6 +27,7 @@ use App\Domain\Food;
 use App\Domain\FoodNotFound;
 use App\Domain\FoodValues;
 use App\Domain\InvalidValue;
+use App\Domain\Meal;
 use App\Domain\MealKind;
 use App\Domain\MealLine;
 use App\Domain\UsualMeal;
@@ -101,6 +102,17 @@ final class MealsContext implements Context
         Assert::isInstanceOf($this->told, FoodDay::class);
     }
 
+    #[When('/^I add (\d+) of the dish (\w+)(?: of "([^"]+)")? to the (\w+) on "([^"]+)"$/')]
+    public function addDish(string $portions, string $code, string $of, string $kind, string $day): void
+    {
+        $this->tell($kind, $day, [new LineEntry(
+            (float) $portions,
+            dishCode: $code,
+            dishDay: $of === '' ? null : Made::day($of),
+        )], true);
+        Assert::isInstanceOf($this->told, FoodDay::class);
+    }
+
     #[When('/^I say that nothing was eaten for (\w+) on "([^"]+)"$/')]
     public function wasNothing(string $kind, string $day): void
     {
@@ -125,6 +137,20 @@ final class MealsContext implements Context
             'meals' => implode('; ', array_map(self::meal(...), $day->meals)),
             'kcal' => (string) $day->values()->kcal,
             'missing' => implode(', ', array_map(static fn (MealKind $kind): string => $kind->value, $day->missing)),
+        ], $days->days), $expected->getHash());
+    }
+
+    #[Then('these dishes wait from :from through :through:')]
+    public function areWaiting(string $from, string $through, TableNode $expected): void
+    {
+        $days = $this->pipelines->run(ListFoodDays::class, new FoodDaysQuery(Made::day($from), Made::day($through)));
+        Assert::isInstanceOf($days, FoodDayList::class);
+        Assert::same(array_map(static fn (FoodDay $day): array => [
+            'day' => $day->day->asString(),
+            'waiting' => implode('; ', array_map(
+                static fn (WaitingDish $one): string => "$one->portions {$one->dish->name} of {$one->day->asString()}",
+                $day->waiting,
+            )),
         ], $days->days), $expected->getHash());
     }
 
@@ -167,7 +193,7 @@ final class MealsContext implements Context
     public function areNotAllKnown(): void
     {
         Assert::false($this->day?->isComplete());
-        Assert::null($this->day->meals[0]->meal->kcal());
+        Assert::null($this->day->meals[0]->kcal());
     }
 
     #[Then('/^it is refused: (day|amount|kcal)$/')]
@@ -186,11 +212,11 @@ final class MealsContext implements Context
         });
     }
 
-    private static function meal(DayMeal $meal): string
+    private static function meal(Meal $meal): string
     {
-        return "{$meal->meal->kind->value}: " . (implode(' + ', array_map(
+        return "{$meal->kind->value}: " . (implode(' + ', array_map(
             static fn (MealLine $line): string => "$line->name " . ($line->values->kcal ?? '?'),
-            $meal->meal->lines,
+            $meal->lines,
         )) ?: 'nothing');
     }
 

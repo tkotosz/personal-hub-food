@@ -10,6 +10,7 @@ use App\Application\ListFoodDays\ListFoodDays;
 use App\Application\ListFoods\Data\FoodsQuery;
 use App\Application\ListFoods\Data\FoodTable;
 use App\Application\ListFoods\ListFoods;
+use App\Application\ListOrderedDays\Data\DayDish;
 use App\Application\RemoveFood\Data\FoodToRemove;
 use App\Application\RemoveFood\Data\RemovedFood;
 use App\Application\RemoveFood\RemoveFood;
@@ -26,8 +27,8 @@ use App\Application\SaveMeal\Data\MealEntry;
 use App\Application\SaveMeal\SaveMeal;
 use App\Application\SaveUsualMeal\Data\UsualMealEntry;
 use App\Application\SaveUsualMeal\SaveUsualMeal;
-use App\Application\Shared\Data\DayMeal;
 use App\Application\Shared\Data\FoodDay;
+use App\Application\Shared\Data\WaitingDish;
 use App\Domain\DishNotOrdered;
 use App\Domain\Food;
 use App\Domain\FoodAmount;
@@ -40,6 +41,7 @@ use App\Domain\Meal;
 use App\Domain\MealKind;
 use App\Domain\MealLine;
 use App\Domain\NameTaken;
+use App\Domain\OrderedDish;
 use App\Domain\UsualMeal;
 use App\Domain\UsualMealNotFound;
 use App\Tests\Support\Made;
@@ -62,7 +64,8 @@ final class MealFieldsTest extends TestCase
         $list = StandIn::giving(new FoodDayList([self::day()]));
 
         $answer = self::send('{ foodDays(from: "2027-01-04", through: "2027-01-05") { day missing complete goal'
-            . ' values { kcal protein carbohydrate fat } meals { kind ordered kcal lines { name amount unit foodId'
+            . ' values { kcal protein carbohydrate fat } waiting { day code name portions kcal photo }'
+            . ' meals { kind ordered kcal lines { name amount unit foodId'
             . ' usualMealId dishCode dishDay values { kcal protein } } } } }', [ListFoodDays::class => $list]);
 
         self::assertEquals(new FoodDaysQuery(Made::day('2027-01-04'), Made::day('2027-01-05')), $list->received());
@@ -72,6 +75,10 @@ final class MealFieldsTest extends TestCase
             'complete' => false,
             'goal' => -200,
             'values' => ['kcal' => 282, 'protein' => null, 'carbohydrate' => null, 'fat' => null],
+            'waiting' => [[
+                'day' => '2027-01-03', 'code' => 'P', 'name' => 'Bean soup', 'portions' => 0.5, 'kcal' => null,
+                'photo' => null,
+            ]],
             'meals' => [
                 ['kind' => 'BREAKFAST', 'ordered' => false, 'kcal' => 282, 'lines' => [[
                     'name' => 'Oatmeal', 'amount' => 60, 'unit' => 'GRAM', 'foodId' => 'f1', 'usualMealId' => null,
@@ -80,7 +87,7 @@ final class MealFieldsTest extends TestCase
                     'name' => 'Coffee', 'amount' => 2, 'unit' => 'PORTION', 'foodId' => null, 'usualMealId' => 'u1',
                     'dishCode' => null, 'dishDay' => null, 'values' => ['kcal' => 60, 'protein' => null],
                 ]]],
-                ['kind' => 'LUNCH', 'ordered' => true, 'kcal' => null, 'lines' => [[
+                ['kind' => 'LUNCH', 'ordered' => false, 'kcal' => null, 'lines' => [[
                     'name' => 'Pea soup', 'amount' => 1, 'unit' => 'PORTION', 'foodId' => null, 'usualMealId' => null,
                     'dishCode' => 'A1', 'dishDay' => '2027-01-04', 'values' => null,
                 ]]],
@@ -298,14 +305,18 @@ final class MealFieldsTest extends TestCase
         $day = Made::day('2027-01-04');
 
         return new FoodDay($day, [
-            new DayMeal(new Meal($day, MealKind::Breakfast, [
+            new Meal($day, MealKind::Breakfast, [
                 new MealLine('Oatmeal', new FoodValues(222, 7.8), 60, FoodUnit::Gram, 'f1'),
                 new MealLine('Coffee', new FoodValues(60), 2, FoodUnit::Portion, usualMealId: 'u1'),
-            ]), false),
-            new DayMeal(new Meal($day, MealKind::Lunch, [
+            ]),
+            new Meal($day, MealKind::Lunch, [
                 MealLine::ofDish($day, 'A1', 'Pea soup', 1, null),
-            ]), true),
-        ], [MealKind::Dinner], -200);
+            ]),
+        ], [MealKind::Dinner], -200, [new WaitingDish(
+            Made::day('2027-01-03'),
+            new DayDish(new OrderedDish(Made::dish('2026-W53', 7, 'P')), 'Bean soup', null, 1, 900),
+            0.5,
+        )]);
     }
 
     /** @param array<class-string, StandIn> $standIns */

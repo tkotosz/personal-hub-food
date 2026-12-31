@@ -5,10 +5,9 @@ declare(strict_types=1);
 namespace App\Application\Shared;
 
 use App\Application\ListOrderedDays\Component\PutOnDays;
-use App\Application\ListOrderedDays\Data\DayDish;
 use App\Application\ListOrderedDays\Data\OrderedDaysQuery;
-use App\Application\Shared\Data\DayMeal;
 use App\Application\Shared\Data\FoodDay;
+use App\Application\Shared\Data\WaitingDish;
 use App\Domain\CalorieGoal;
 use App\Domain\CalorieGoals;
 use App\Domain\Day;
@@ -23,11 +22,13 @@ use App\Domain\Week;
 use Psr\Clock\ClockInterface;
 
 /**
- * What was eaten on some days. What Teletál brought for a day is that day's lunch, one portion of each dish: when the
- * owner says so, or by itself once the day is over and nothing else was told. The stores can be down: that throws.
+ * What was eaten on some days: only what the owner told. A dish from Teletál waits until they say that they ate it, on
+ * its day and the two after it, as Friday's may be for the weekend. The stores can be down: that throws.
  */
 final readonly class FoodDays
 {
+    private const int DAYS_WAITING_AFTER = 2;
+
     public function __construct(
         private Meals $meals,
         private Orders $orders,
@@ -47,28 +48,19 @@ final readonly class FoodDays
         return $this->between($day, $day)[0];
     }
 
-    /** The lunch as it was ordered for a day, whether it was eaten yet or not; null when nothing was. */
-    public function orderedLunch(Day $day): ?Meal
-    {
-        $ordered = ($this->ordered)(new OrderedDaysQuery($day, $day))->days[0] ?? null;
-
-        return $ordered === null ? null : self::lunch($day, $ordered->dishes);
-    }
-
     /** @return non-empty-list<FoodDay> each day, the first one first */
     public function between(Day $from, Day $through): array
     {
+        $today = $this->today();
+        // a dish of these days may have been eaten later: no longer waiting then
         $told = [];
-        foreach ($this->meals->between($from, $through) as $meal) {
+        $all = $this->meals->between($from->plus(-self::DAYS_WAITING_AFTER), self::later($through, $today));
+        foreach ($all as $meal) {
             $told[$meal->day->asString()][$meal->kind->value] = $meal;
         }
         $dishes = $this->dishes($told, $from, $through);
-        $ordered = [];
-        foreach (($this->ordered)(new OrderedDaysQuery($from, $through))->days as $day) {
-            $ordered[$day->day->asString()] = $day->dishes;
-        }
+        $waiting = $this->waiting($all, $from, $through);
         $goals = $this->goals->all();
-        $today = $this->today();
         $days = [];
         $day = $from;
         do {
@@ -76,7 +68,7 @@ final readonly class FoodDays
             $days[] = self::day(
                 $day,
                 $told[$day->asString()] ?? [],
-                $day->isBefore($today) ? $ordered[$day->asString()] ?? [] : [],
+                $isToCome ? [] : self::waitingOn($day, $waiting),
                 $dishes,
                 $isToCome,
                 self::goal($goals, $day),
@@ -89,13 +81,13 @@ final readonly class FoodDays
 
     /**
      * @param array<string, Meal> $told by kind
-     * @param list<DayDish> $ordered
+     * @param list<WaitingDish> $waiting
      * @param array<string, OrderedDish> $dishes
      */
     private static function day(
         Day $day,
         array $told,
-        array $ordered,
+        array $waiting,
         array $dishes,
         bool $isToCome,
         int $goal,
@@ -103,17 +95,65 @@ final readonly class FoodDays
         $meals = [];
         foreach (MealKind::cases() as $kind) {
             if (isset($told[$kind->value])) {
-                $meals[] = new DayMeal(self::withValues($told[$kind->value], $dishes), false);
-            } elseif ($kind === MealKind::Lunch && $ordered !== []) {
-                $meals[] = new DayMeal(self::lunch($day, $ordered), true);
+                $meals[] = self::withValues($told[$kind->value], $dishes);
             }
         }
-        $kinds = array_map(static fn (DayMeal $meal): MealKind => $meal->meal->kind, $meals);
+        $kinds = array_map(static fn (Meal $meal): MealKind => $meal->kind, $meals);
 
         return new FoodDay($day, $meals, $isToCome || self::isWhole($meals) ? [] : array_values(array_filter(
             MealKind::USUAL,
             static fn (MealKind $kind): bool => !in_array($kind, $kinds, true),
-        )), $goal);
+        )), $goal, $waiting);
+    }
+
+    private static function later(Day $one, Day $other): Day
+    {
+        return $one->isBefore($other) ? $other : $one;
+    }
+
+    /**
+     * What was ordered for these days and the two before them, less what was eaten of it.
+     *
+     * @param list<Meal> $told
+     * @return list<WaitingDish> the first day's first
+     */
+    private function waiting(array $told, Day $from, Day $through): array
+    {
+        $eaten = [];
+        foreach ($told as $meal) {
+            foreach ($meal->lines as $line) {
+                if ($line->dishDay !== null && $line->dishCode !== null) {
+                    $key = DishKey::on($line->dishDay, $line->dishCode)->asString();
+                    $eaten[$key] = ($eaten[$key] ?? 0.0) + ($line->amount ?? 1.0);
+                }
+            }
+        }
+        $waiting = [];
+        $query = new OrderedDaysQuery($from->plus(-self::DAYS_WAITING_AFTER), $through);
+        foreach (($this->ordered)($query)->days as $day) {
+            foreach ($day->dishes as $dish) {
+                $portions = round($dish->quantity - ($eaten[$dish->dish->key->asString()] ?? 0.0), 2);
+                if ($portions > 0) {
+                    $waiting[] = new WaitingDish($day->day, $dish, $portions);
+                }
+            }
+        }
+
+        return $waiting;
+    }
+
+    /**
+     * @param list<WaitingDish> $waiting
+     * @return list<WaitingDish>
+     */
+    private static function waitingOn(Day $day, array $waiting): array
+    {
+        $first = $day->plus(-self::DAYS_WAITING_AFTER);
+
+        return array_values(array_filter(
+            $waiting,
+            static fn (WaitingDish $dish): bool => !$dish->day->isBefore($first) && !$day->isBefore($dish->day),
+        ));
     }
 
     /** @param list<CalorieGoal> $goals the first one first */
@@ -125,27 +165,15 @@ final readonly class FoodDays
         )->calories ?? 0;
     }
 
-    /** @param non-empty-list<DayDish> $dishes */
-    private static function lunch(Day $day, array $dishes): Meal
-    {
-        return new Meal($day, MealKind::Lunch, array_map(static fn (DayDish $dish): MealLine => MealLine::ofDish(
-            $day,
-            $dish->dish->key->code,
-            $dish->name,
-            1.0,
-            $dish->dish->details?->values(),
-        ), $dishes));
-    }
-
     /**
      * Whether a menu for the whole day was eaten.
      *
-     * @param list<DayMeal> $meals
+     * @param list<Meal> $meals
      */
     private static function isWhole(array $meals): bool
     {
-        return array_any($meals, static fn (DayMeal $meal): bool => array_any(
-            $meal->meal->lines,
+        return array_any($meals, static fn (Meal $meal): bool => array_any(
+            $meal->lines,
             static fn (MealLine $line): bool => $line->dishDay !== null && $line->dishCode !== null
                 && DishKey::on($line->dishDay, $line->dishCode)->isForTheWholeDay(),
         ));
